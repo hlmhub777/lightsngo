@@ -45,6 +45,14 @@ export async function middleware(request: NextRequest) {
     return redirectResponse;
   }
 
+  // The Dash mini-game is for members only (it is normally opened through /play).
+  if (!user && request.nextUrl.pathname === "/dash.html") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
   // People who joined with Google must finish the 18+ / birth year / terms
   // step before using the app (email sign-ups do this on the signup form).
   const path = request.nextUrl.pathname;
