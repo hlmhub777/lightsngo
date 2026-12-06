@@ -49,6 +49,9 @@ export default async function Navbar() {
             <Link href="/races" className="text-paper/80 hover:text-paper">
               Races
             </Link>
+            <Link href="/play" className="text-paper/80 hover:text-paper">
+              Play
+            </Link>
             <Link
               href="/messages"
               className="relative text-paper/80 hover:text-paper"
