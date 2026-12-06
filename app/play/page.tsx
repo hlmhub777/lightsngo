@@ -1,18 +1,25 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import DashGame from "@/components/DashGame";
+
 export const metadata = {
   title: "LightsNGo Dash — F1 reaction game",
   description:
-    "React to the start lights, get the best launch, then dodge slow cars and debris. How far can you go?",
+    "React to the start lights, get the best launch, then dodge slow cars and debris. Compete with every LightsNGo fan on the all-time leaderboard.",
 };
 
-export default function PlayPage() {
+export default async function PlayPage() {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // The game and leaderboard are for LightsNGo members only.
+  if (!user) redirect("/login");
+
   return (
     <div className="mx-auto w-full max-w-md">
-      <iframe
-        src="/dash.html"
-        title="LightsNGo Dash"
-        className="block h-[calc(100dvh-57px)] w-full border-0"
-        allow="autoplay"
-      />
+      <DashGame userId={user.id} />
     </div>
   );
 }
