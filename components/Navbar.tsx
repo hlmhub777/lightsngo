@@ -31,18 +31,18 @@ export default async function Navbar() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-asphalt-700 bg-asphalt-950/95 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-        <Link href="/feed" className="flex items-center gap-2.5">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-3 py-3 sm:px-4">
+        <Link href="/feed" className="flex shrink-0 items-center gap-2.5">
           <span className="hidden sm:inline-flex">
             <StartLights size="sm" />
           </span>
-          <span className="font-display text-xl font-700 tracking-wide text-paper">
+          <span className="font-display text-base font-700 tracking-wide text-paper sm:text-xl">
             Lights<span className="text-flag-red">N</span>Go
           </span>
         </Link>
 
         {user ? (
-          <nav className="flex items-center gap-3 text-sm sm:gap-5">
+          <nav className="flex min-w-0 items-center gap-2.5 text-[13px] sm:gap-5 sm:text-sm">
             <Link href="/feed" className="text-paper/80 hover:text-paper">
               Feed
             </Link>
@@ -70,14 +70,14 @@ export default async function Navbar() {
             </Link>
             <Link
               href="/profile"
-              className="flex items-center gap-2 rounded-sm border border-asphalt-600 px-2 py-1.5 text-paper hover:border-flag-red sm:px-3"
+              className="flex shrink-0 items-center gap-2 rounded-sm border border-asphalt-600 px-1.5 py-1 text-paper hover:border-flag-red sm:px-3 sm:py-1.5"
             >
               {avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={avatarUrl}
                   alt=""
-                  className="h-5 w-5 rounded-full object-cover"
+                  className="h-6 w-6 shrink-0 rounded-full object-cover sm:h-5 sm:w-5"
                 />
               ) : null}
               <span className={avatarUrl ? "hidden sm:inline" : ""}>
