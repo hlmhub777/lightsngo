@@ -112,7 +112,7 @@ function act(dir){
   if(dir<0&&lane>0){lane--;beep(520,.05)}
   if(dir>0&&lane<LANES-1){lane++;beep(520,.05)}
 }
-function begin(p){st='race';pos=p;raceT0=outAt||performance.now();$('pos').textContent='P'+pos;t0=performance.now();speed=jump?5:7}
+function begin(p){st='race';pos=p;raceT0=outAt||performance.now();$('pos').textContent='P'+pos;t0=performance.now();speed=jump?6:8}
 let sx=null;
 $('stage').addEventListener('pointerdown',e=>{if(e.target.closest('.card'))return;sx=e.clientX;
   if(st==='lights')act(0);});
@@ -176,8 +176,8 @@ function loop(now){
     else if(now-outAt>2500){reaction=2.5;msg('TOO SLOW',1200);begin(20)}
   }
   if(st==='race'){
-    speed=Math.min(18,speed+dt*(jump&&now-t0<3000?.1:.25));
-    const px=speed*dt*H*.075;scroll+=px;dist+=speed*dt*3.6;
+    speed=Math.min(20,speed+dt*(jump&&now-t0<3000?.12:.3));
+    const px=speed*dt*H*.085;scroll+=px;dist+=speed*dt*3.6;
     spawnT-=px;if(spawnT<=0){spawn();spawnT=Math.max(H*.32,H*.6-dist*.12)}
     carX+= (laneX(lane)-carX)*Math.min(1,dt*16);
     const cy=H*.78,cw=26*(W/360)*1.1;
