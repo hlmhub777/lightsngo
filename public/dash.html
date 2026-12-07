@@ -43,7 +43,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 </style>
 <div id="stage">
   <canvas id="c"></canvas>
-  <div class="hud"><div>POS <b id="pos">P20</b></div><div id="dist">0 M</div></div>
+  <div class="hud"><div>POS <b id="pos">P20</b></div><div id="time">0.0 S</div><div id="dist">0 M</div></div>
   <div class="msg" id="msg"></div>
 
   <div class="card" id="intro">
@@ -82,7 +82,7 @@ function beep(f,d,type='square',v=.08){try{ac=ac||new (window.AudioContext||wind
 
 // ---------- state ----------
 const LANES=3;
-let st='intro',lights=0,lightT=0,outAt=0,outTime=0,reaction=0,jump=false;
+let st='intro',lights=0,lightT=0,outAt=0,outTime=0,reaction=0,jump=false,raceT0=0,raceSecs=0;
 let speed=0,dist=0,pos=20,lane=1,carX=0,obs=[],spawnT=0,t0=0,last=0,flash=0,passed=0,shake=0,dash=0;
 let best=0;try{best=+localStorage.getItem('lngBest')||0}catch(e){}
 if(best)$('best').textContent='Your best: '+best+' m';
@@ -94,7 +94,7 @@ function start(){
   $('intro').classList.add('hide');$('over').classList.add('hide');
   st='lights';lights=0;lightT=performance.now();outAt=0;jump=false;reaction=0;
   speed=0;dist=0;pos=20;lane=1;carX=laneX(1);obs=[];spawnT=0;passed=0;dash=0;
-  $('pos').textContent='P20';$('dist').textContent='0 M';msg('');
+  $('pos').textContent='P20';$('dist').textContent='0 M';$('time').textContent='0.0 S';raceT0=0;raceSecs=0;msg('');
 }
 $('go').onclick=start;$('again').onclick=start;
 
@@ -112,7 +112,7 @@ function act(dir){
   if(dir<0&&lane>0){lane--;beep(520,.05)}
   if(dir>0&&lane<LANES-1){lane++;beep(520,.05)}
 }
-function begin(p){st='race';pos=p;$('pos').textContent='P'+pos;t0=performance.now();speed=jump?6:9}
+function begin(p){st='race';pos=p;raceT0=outAt||performance.now();$('pos').textContent='P'+pos;t0=performance.now();speed=jump?5:7}
 let sx=null;
 $('stage').addEventListener('pointerdown',e=>{if(e.target.closest('.card'))return;sx=e.clientX;
   if(st==='lights')act(0);});
@@ -161,7 +161,7 @@ function gantry(){
 // ---------- obstacles ----------
 const KINDS=[{t:'car',c:'#9aa0a8',a:'#d9dde2'},{t:'car',c:'#e8e8ea',a:'#8a8f96'},{t:'car',c:'#4a6fa5',a:'#c9d6ea'},{t:'deb'},{t:'oil'}];
 function spawn(){
-  const free=[0,1,2];const n=Math.random()<Math.min(.45,dist/4000)?2:1;
+  const free=[0,1,2];const n=Math.random()<Math.min(.35,dist/5000)?2:1;
   for(let i=0;i<n;i++){const l=free.splice(Math.floor(Math.random()*free.length),1)[0];const k=KINDS[Math.floor(Math.random()*KINDS.length)];
     obs.push({l,y:-80,k,v:k.t==='car'?.45+Math.random()*.25:0,pass:false});}
 }
@@ -176,20 +176,21 @@ function loop(now){
     else if(now-outAt>2500){reaction=2.5;msg('TOO SLOW',1200);begin(20)}
   }
   if(st==='race'){
-    speed=Math.min(26,speed+dt*(jump&&now-t0<3000?.3:1.1));
-    const px=speed*60*dt*3.2;scroll+=px;dist+=speed*dt*3.6;
-    spawnT-=px;if(spawnT<=0){spawn();spawnT=Math.max(170,330-dist/20)}
+    speed=Math.min(18,speed+dt*(jump&&now-t0<3000?.1:.25));
+    const px=speed*dt*H*.075;scroll+=px;dist+=speed*dt*3.6;
+    spawnT-=px;if(spawnT<=0){spawn();spawnT=Math.max(H*.32,H*.6-dist*.12)}
     carX+= (laneX(lane)-carX)*Math.min(1,dt*16);
     const cy=H*.78,cw=26*(W/360)*1.1;
     for(const o of obs){o.y+=px*(1-o.v);
       const ox=laneX(o.l);
-      if(Math.abs(ox-carX)<cw*1.2&&Math.abs(o.y-cy)<cw*1.9){
+      if(Math.abs(ox-carX)<cw*1.0&&Math.abs(o.y-cy)<cw*1.6){
         if(o.k.t==='oil'){if(!o.hit){o.hit=true;speed*=.6;shake=.3;msg('OIL!',700);beep(200,.2,'sawtooth')}}
         else{crash();break}}
       if(!o.pass&&o.y>cy+40){o.pass=true;if(o.k.t==='car'&&pos>1){pos--;passed++;$('pos').textContent='P'+pos;beep(880,.07,'triangle');if(pos===1)msg('P1! LEADING',1100)}}
     }
     obs=obs.filter(o=>o.y<H+100);
     $('dist').textContent=Math.floor(dist)+' M';
+    raceSecs=(now-raceT0)/1000;$('time').textContent=raceSecs.toFixed(1)+' S';
   }
   // draw
   x.save();if(shake>0){shake-=dt;x.translate((Math.random()-.5)*8,(Math.random()-.5)*8)}
@@ -208,12 +209,12 @@ function loop(now){
 function crash(){
   st='over';flash=.6;shake=.4;beep(90,.5,'sawtooth',.14);
   const d=Math.floor(dist);
-  try{if(parent!==window)parent.postMessage({type:'lng-dash-score',distance:d,reaction_ms:jump||reaction>=2.5?null:Math.round(reaction*1000),finish_position:pos},location.origin)}catch(e){}
+  try{if(parent!==window)parent.postMessage({type:'lng-dash-score',distance:d,reaction_ms:jump||reaction>=2.5?null:Math.round(reaction*1000),finish_position:pos,duration_ms:Math.round(raceSecs*1000)},location.origin)}catch(e){}
   if(d>best){best=d;try{localStorage.setItem('lngBest',best)}catch(e){}}
   setTimeout(()=>{
     $('oT').textContent=pos===1?'CRASHED FROM P1':'CRASHED';
     $('oR').textContent=jump?'Jump start! Reaction: penalty':'Reaction: '+(reaction>=2.5?'too slow':reaction.toFixed(3)+' s')+(reaction&&reaction<.2?' (faster than an F1 driver!)':'');
-    $('oS').textContent=d+' M';
+    $('oS').textContent=d+' M in '+raceSecs.toFixed(1)+' S';
     $('oP').textContent='Finished P'+pos+' · overtakes: '+passed+' · best '+best+' m';
     $('over').classList.remove('hide');$('best').textContent='Your best: '+best+' m';
   },700);
@@ -223,7 +224,7 @@ requestAnimationFrame(loop);
 // ---------- leaderboard (sent by the LightsNGo page around the game) ----------
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function board(b){
-  const rows=(b.rows||[]).map((r,i)=>`<li class="${r.user_id===b.me?'me':''}"><span class="r">${i+1}.</span><span class="n">${esc(r.username)}</span><span class="d">${esc(r.best_distance)} m</span></li>`).join('');
+  const rows=(b.rows||[]).map((r,i)=>`<li class="${r.user_id===b.me?'me':''}"><span class="r">${i+1}.</span><span class="n">${esc(r.username)}</span><span class="d">${esc(r.best_distance)} m${r.best_run_ms!=null?' · '+esc((r.best_run_ms/1000).toFixed(1))+' s':''}</span></li>`).join('');
   const mine=b.myRank?`<div class="mine">You: #${esc(b.myRank)} of ${esc(b.total)} · best ${esc(b.myBest)} m</div>`:'<div class="mine">Finish a run to get on the board</div>';
   const html=`<h2>ALL-TIME LEADERBOARD</h2><ol>${rows||'<li><span class="n">No scores yet. Be the first!</span></li>'}</ol>${mine}`;
   for(const id of ['b1','b2']){$(id).innerHTML=html;$(id).classList.remove('hide')}

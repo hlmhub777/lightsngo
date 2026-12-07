@@ -7,6 +7,7 @@ type Score = {
   distance: number;
   reaction_ms: number | null;
   finish_position: number;
+  duration_ms: number | null;
 };
 
 // Hosts the Dash mini-game (public/dash.html), saves every finished run
@@ -22,7 +23,7 @@ export default function DashGame({ userId }: { userId: string }) {
     const [{ data: rows }, { data: mine }, { count: total }] = await Promise.all([
       supabase
         .from("game_leaderboard")
-        .select("user_id, username, best_distance")
+        .select("user_id, username, best_distance, best_run_ms")
         .order("best_distance", { ascending: false })
         .limit(10),
       supabase
@@ -68,11 +69,14 @@ export default function DashGame({ userId }: { userId: string }) {
         const reaction =
           s.reaction_ms == null ? null : Math.max(0, Math.min(5000, Math.round(Number(s.reaction_ms))));
         const position = Math.max(1, Math.min(20, Math.round(Number(s.finish_position) || 20)));
+        const duration =
+          s.duration_ms == null ? null : Math.max(0, Math.min(3600000, Math.round(Number(s.duration_ms) || 0)));
         await supabase.from("game_scores").insert({
           user_id: userId,
           distance,
           reaction_ms: reaction,
           finish_position: position,
+          duration_ms: duration,
         });
         sendBoard();
       }
