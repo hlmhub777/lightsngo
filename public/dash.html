@@ -95,7 +95,7 @@ function beep(f,d,type='square',v=.08){try{ac=ac||new (window.AudioContext||wind
 // ---------- state ----------
 const LANES=3;
 let st='intro',lights=0,lightT=0,outAt=0,outTime=0,reaction=0,jump=false,raceT0=0,raceSecs=0;
-let score=0,lastRow=0,scoredRow=0,overAt=0,speed=0,dist=0,pos=20,lane=1,carX=0,obs=[],spawnT=0,t0=0,last=0,flash=0,passed=0,shake=0,dash=0;
+let skidT=0,skidDir=0,score=0,lastRow=0,scoredRow=0,overAt=0,speed=0,dist=0,pos=20,lane=1,carX=0,obs=[],spawnT=0,t0=0,last=0,flash=0,passed=0,shake=0,dash=0;
 let best=0;try{best=+localStorage.getItem('lngBestScore')||0}catch(e){}
 const showBest=()=>{$('bestH').textContent=best;$('best').textContent=best?'Your best: '+best:''};showBest();
 const SPEED=12;   // fixed, like Flappy Bird: hard from the first second, same all the way
@@ -107,7 +107,7 @@ const msg=(t,ms=900)=>{$('msg').textContent=t;clearTimeout(msg.h);msg.h=setTimeo
 function start(){
   $('intro').classList.add('hide');$('over').classList.add('hide');
   st='lights';lights=0;lightT=performance.now();outAt=0;jump=false;reaction=0;
-  speed=0;dist=0;pos=20;lane=1;carX=laneX(1);obs=[];spawnT=0;passed=0;lastFree=1;prevFree=[0,1,2];dash=0;score=0;lastRow=0;scoredRow=0;
+  speed=0;dist=0;pos=20;lane=1;carX=laneX(1);obs=[];spawnT=0;passed=0;lastFree=1;prevFree=[0,1,2];dash=0;score=0;lastRow=0;scoredRow=0;skidT=0;
   $('score').textContent='';$('time').textContent='0.0 S';raceT0=0;raceSecs=0;msg('');
 }
 $('go').onclick=start;$('again').onclick=e=>{e.stopPropagation();start()};
@@ -125,6 +125,7 @@ function act(dir){
     return;
   }
   if(st!=='race')return;
+  if(skidT>0)return;
   if(dir<0&&lane>0){lane--;beep(520,.05)}
   if(dir>0&&lane<LANES-1){lane++;beep(520,.05)}
 }
@@ -141,8 +142,8 @@ addEventListener('keydown',e=>{
 });
 
 // ---------- drawing ----------
-function car(cx,cy,s,body,accent,me){
-  x.save();x.translate(cx,cy);const w=26*s,h=60*s;
+function car(cx,cy,s,body,accent,me,rot=0){
+  x.save();x.translate(cx,cy);if(rot)x.rotate(rot);const w=26*s,h=60*s;
   x.fillStyle='rgba(0,0,0,.35)';x.fillRect(-w*.75+3,-h/2+5,w*1.5,h);
   x.fillStyle='#0d0d0d'; // tyres
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>x.fillRect(a*w*.62-w*.17,b*h*.3-h*.1,w*.34,h*.2));
@@ -213,11 +214,13 @@ function loop(now){
     speed=SPEED;
     const px=speed*dt*H*.085;scroll+=px;dist+=speed*dt*3.6;
     spawnT-=px;if(spawnT<=0){spawn();spawnT=H*.46}
-    carX+= (laneX(lane)-carX)*Math.min(1,dt*16);
+    if(skidT>0)skidT=Math.max(0,skidT-dt);
+    carX+= (laneX(lane)-carX)*Math.min(1,dt*(skidT>0?7:16));
     const cy=H*.78,cw=26*(W/360)*1.1;
     for(const o of obs){o.y+=px*(1-o.v);
       const ox=laneX(o.l);
       if(Math.abs(ox-carX)<cw*1.0&&Math.abs(o.y-cy)<cw*1.6){
+        if(o.k.t==='oil'){if(!o.hit){o.hit=true;skid(cy,cw)}continue}
         crash();break}
       if(!o.pass&&o.y>cy+40){o.pass=true;if(o.row>scoredRow){scoredRow=o.row;score++;$('score').textContent=score;beep(1320,.06,'triangle',.07);if(score===best+1&&best>0)msg('NEW BEST!',900)}}
     }
@@ -232,11 +235,20 @@ function loop(now){
     if(o.k.t==='car')car(ox,o.y,s,o.k.c,o.k.a,false);
     else if(o.k.t==='deb'){x.fillStyle='#c9a227';x.save();x.translate(ox,o.y);x.rotate(.5);x.fillRect(-18*s,-6*s,36*s,12*s);x.fillStyle='#333';x.fillRect(-6*s,-16*s,12*s,32*s);x.restore()}
     else{x.fillStyle='rgba(10,10,10,.85)';x.beginPath();x.ellipse(ox,o.y,26*s,16*s,0,0,7);x.fill();x.fillStyle='rgba(120,80,200,.35)';x.beginPath();x.ellipse(ox-6*s,o.y-4*s,10*s,5*s,0,0,7);x.fill()}}
-  if(st!=='intro')car(st==='lights'?laneX(1):carX,H*.78,s*1.1,'#111214','#D4AF37',true);
+  if(st!=='intro')car(st==='lights'?laneX(1):carX,H*.78,s*1.1,'#111214','#D4AF37',true,skidT>0?Math.sin(performance.now()/38)*.35*(skidT/.5)+skidDir*.25*(skidT/.5):0);
   if(st==='lights')gantry();
   if(flash>0){flash-=dt;x.fillStyle=`rgba(225,6,0,${flash})`;x.fillRect(0,0,W,H)}
   x.restore();
   requestAnimationFrame(loop);
+}
+// Oil is slippery, not a wall: you lose control for a moment and slide one lane toward the edge.
+// It never slides you into a car: if the lane next to you is taken near the car, you only wobble.
+function skid(cy,cw){
+  const busy=l=>obs.some(o=>o.l===l&&o.k.t!=='oil'&&Math.abs(o.y-cy)<cw*3.2);
+  let to=lane;
+  if(lane===1){const opts=[0,2].filter(l=>!busy(l));if(opts.length)to=opts[Math.floor(Math.random()*opts.length)]}
+  skidDir=to===lane?(Math.random()<.5?-1:1):Math.sign(to-lane);lane=to;
+  skidT=.5;shake=.25;msg('OIL!',700);beep(240,.25,'sawtooth',.07);setTimeout(()=>beep(200,.2,'sawtooth',.05),90);
 }
 function crash(){
   st='over';flash=.6;shake=.4;beep(90,.5,'sawtooth',.14);overAt=performance.now()+350;
