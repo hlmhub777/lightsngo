@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Score = {
+  score: number;
   distance: number;
   reaction_ms: number | null;
   finish_position: number;
@@ -23,23 +24,28 @@ export default function DashGame({ userId }: { userId: string }) {
     const [{ data: rows }, { data: mine }, { count: total }] = await Promise.all([
       supabase
         .from("game_leaderboard")
-        .select("user_id, username, best_distance, best_run_ms")
-        .order("best_distance", { ascending: false })
+        .select("user_id, username, best_score, best_score_ms")
+        .not("best_score", "is", null)
+        .order("best_score", { ascending: false })
+        .order("best_score_ms", { ascending: true, nullsFirst: false })
         .limit(10),
       supabase
         .from("game_leaderboard")
-        .select("best_distance")
+        .select("best_score")
         .eq("user_id", userId)
         .maybeSingle(),
-      supabase.from("game_leaderboard").select("user_id", { count: "exact", head: true }),
+      supabase
+        .from("game_leaderboard")
+        .select("user_id", { count: "exact", head: true })
+        .not("best_score", "is", null),
     ]);
 
     let myRank: number | null = null;
-    if (mine) {
+    if (mine && mine.best_score != null) {
       const { count: ahead } = await supabase
         .from("game_leaderboard")
         .select("user_id", { count: "exact", head: true })
-        .gt("best_distance", mine.best_distance);
+        .gt("best_score", mine.best_score);
       myRank = (ahead ?? 0) + 1;
     }
 
@@ -48,7 +54,7 @@ export default function DashGame({ userId }: { userId: string }) {
         type: "lng-dash-board",
         rows: rows ?? [],
         me: userId,
-        myBest: mine?.best_distance ?? null,
+        myBest: mine?.best_score ?? null,
         myRank,
         total: total ?? 0,
       },
@@ -65,6 +71,7 @@ export default function DashGame({ userId }: { userId: string }) {
         sendBoard();
       } else if (m?.type === "lng-dash-score") {
         const s = m as Score;
+        const score = Math.max(0, Math.min(100000, Math.round(Number(s.score) || 0)));
         const distance = Math.max(0, Math.min(200000, Math.round(Number(s.distance) || 0)));
         const reaction =
           s.reaction_ms == null ? null : Math.max(0, Math.min(5000, Math.round(Number(s.reaction_ms))));
@@ -73,6 +80,7 @@ export default function DashGame({ userId }: { userId: string }) {
           s.duration_ms == null ? null : Math.max(0, Math.min(3600000, Math.round(Number(s.duration_ms) || 0)));
         await supabase.from("game_scores").insert({
           user_id: userId,
+          score,
           distance,
           reaction_ms: reaction,
           finish_position: position,

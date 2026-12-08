@@ -30,6 +30,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .tag{margin-top:22px;font:400 16px Anton,Impact,sans-serif;letter-spacing:2px;color:var(--gold)}
 .hide{display:none}
+.score{position:absolute;left:0;right:0;top:7%;text-align:center;font:400 clamp(64px,20vw,96px)/1 Anton,Impact,sans-serif;color:#fff;text-shadow:0 4px 0 #000,0 0 18px rgba(0,0,0,.6);pointer-events:none}
+.medal{font-size:46px;line-height:1;margin:4px 0}
+.btn.ghost{background:transparent;border:2px solid var(--gold);color:var(--gold);box-shadow:none;margin-top:12px}
+#lb .board{max-width:340px;font-size:16px}
+#lb .board li{padding:7px 10px}
 .msg{position:absolute;left:0;right:0;top:36%;text-align:center;font:400 clamp(30px,10vw,46px) Anton,Impact,sans-serif;pointer-events:none;text-shadow:0 3px 12px #000}
 .small{font-size:13px;color:#9aa0aa}
 .board{width:100%;max-width:300px;margin-top:14px;text-align:left;font-size:14px}
@@ -43,22 +48,29 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 </style>
 <div id="stage">
   <canvas id="c"></canvas>
-  <div class="hud"><div>POS <b id="pos">P20</b></div><div id="time">0.0 S</div><div id="dist">0 M</div></div>
+  <div class="hud"><div>BEST <b id="bestH">0</b></div><div id="time">0.0 S</div></div>
+  <div class="score" id="score"></div>
   <div class="msg" id="msg"></div>
 
   <div class="card" id="intro">
     <h1>LIGHTS<span>N</span>GO<br>DASH</h1>
-    <p>Tap the moment the lights go out. Faster reaction = better start.</p>
-    <p>Then dodge slow cars and debris. Tap or swipe left / right, or use the arrow keys.</p>
+    <p>Wait for lights out. Then dodge: tap left or right side (or swipe / arrow keys).</p>
+    <p>+1 for every row you pass. One touch and it's over.</p>
     <button class="btn" id="go">START ENGINE</button>
+    <button class="btn ghost" id="lbBtn">🏆 LEADERBOARD</button>
     <p class="small" id="best"></p>
-    <div class="board hide" id="b1"></div>
     <div class="tag">EVERY FAN. ONE GRID.</div>
+  </div>
+
+  <div class="card hide" id="lb">
+    <div class="board" id="b1"><h2>ALL-TIME LEADERBOARD</h2><p class="small">Loading…</p></div>
+    <button class="btn" id="lbBack">BACK</button>
   </div>
 
   <div class="card hide" id="over">
     <h1 id="oT">CRASHED</h1>
     <p id="oR"></p>
+    <div class="medal" id="oM"></div>
     <div class="big" id="oS"></div>
     <p id="oP"></p>
     <button class="btn" id="again">RACE AGAIN</button>
@@ -83,9 +95,11 @@ function beep(f,d,type='square',v=.08){try{ac=ac||new (window.AudioContext||wind
 // ---------- state ----------
 const LANES=3;
 let st='intro',lights=0,lightT=0,outAt=0,outTime=0,reaction=0,jump=false,raceT0=0,raceSecs=0;
-let speed=0,dist=0,pos=20,lane=1,carX=0,obs=[],spawnT=0,t0=0,last=0,flash=0,passed=0,shake=0,dash=0;
-let best=0;try{best=+localStorage.getItem('lngBest')||0}catch(e){}
-if(best)$('best').textContent='Your best: '+best+' m';
+let score=0,lastRow=0,scoredRow=0,overAt=0,speed=0,dist=0,pos=20,lane=1,carX=0,obs=[],spawnT=0,t0=0,last=0,flash=0,passed=0,shake=0,dash=0;
+let best=0;try{best=+localStorage.getItem('lngBestScore')||0}catch(e){}
+const showBest=()=>{$('bestH').textContent=best;$('best').textContent=best?'Your best: '+best:''};showBest();
+const SPEED=12;   // fixed, like Flappy Bird: hard from the first second, same all the way
+const medal=n=>n>=100?'🏆':n>=50?'🥇':n>=25?'🥈':n>=10?'🥉':'';
 
 const laneX=l=>{const tw=W*0.78,l0=(W-tw)/2;return l0+tw*(l+.5)/LANES};
 const msg=(t,ms=900)=>{$('msg').textContent=t;clearTimeout(msg.h);msg.h=setTimeout(()=>$('msg').textContent='',ms)};
@@ -93,26 +107,28 @@ const msg=(t,ms=900)=>{$('msg').textContent=t;clearTimeout(msg.h);msg.h=setTimeo
 function start(){
   $('intro').classList.add('hide');$('over').classList.add('hide');
   st='lights';lights=0;lightT=performance.now();outAt=0;jump=false;reaction=0;
-  speed=0;dist=0;pos=20;lane=1;carX=laneX(1);obs=[];spawnT=0;passed=0;dash=0;
-  $('pos').textContent='P20';$('dist').textContent='0 M';$('time').textContent='0.0 S';raceT0=0;raceSecs=0;msg('');
+  speed=0;dist=0;pos=20;lane=1;carX=laneX(1);obs=[];spawnT=0;passed=0;lastFree=1;prevFree=[0,1,2];dash=0;score=0;lastRow=0;scoredRow=0;
+  $('score').textContent='';$('time').textContent='0.0 S';raceT0=0;raceSecs=0;msg('');
 }
-$('go').onclick=start;$('again').onclick=start;
+$('go').onclick=start;$('again').onclick=e=>{e.stopPropagation();start()};
+// tap anywhere on the crash screen to race again (short guard so the crash tap doesn't restart)
+$('over').addEventListener('click',()=>{if(performance.now()-overAt>450)start()});
+$('lbBtn').onclick=()=>{$('intro').classList.add('hide');$('lb').classList.remove('hide')};
+$('lbBack').onclick=()=>{$('lb').classList.add('hide');$('intro').classList.remove('hide')};
 
 // ---------- input ----------
 function act(dir){
   if(st==='lights'){ // reaction tap
     const now=performance.now();
-    if(!outAt){jump=true;reaction=0;msg('JUMP START!',1200);beep(120,.4,'sawtooth',.1);begin(20);}
-    else{reaction=(now-outAt)/1000;const ai=.2+Math.random()*.12; // grid average
-      const gain=Math.round((ai-reaction)*40);const p=Math.max(1,Math.min(20,12-gain));
-      msg((reaction).toFixed(3)+' S',1300);begin(p);}
+    if(!outAt){msg('JUMP START! WAIT FOR LIGHTS OUT',1300);beep(120,.4,'sawtooth',.1);flash=.35;lights=0;outTime=0;lightT=now+700;}
+    else{reaction=(now-outAt)/1000;msg((reaction).toFixed(3)+' S',900);begin(1);}
     return;
   }
   if(st!=='race')return;
   if(dir<0&&lane>0){lane--;beep(520,.05)}
   if(dir>0&&lane<LANES-1){lane++;beep(520,.05)}
 }
-function begin(p){st='race';pos=p;raceT0=outAt||performance.now();$('pos').textContent='P'+pos;t0=performance.now();speed=jump?6:8}
+function begin(p){st='race';pos=p;raceT0=outAt||performance.now();t0=performance.now();speed=SPEED;$('score').textContent='0'}
 let sx=null;
 $('stage').addEventListener('pointerdown',e=>{if(e.target.closest('.card'))return;sx=e.clientX;
   if(st==='lights')act(0);});
@@ -160,36 +176,52 @@ function gantry(){
 
 // ---------- obstacles ----------
 const KINDS=[{t:'car',c:'#9aa0a8',a:'#d9dde2'},{t:'car',c:'#e8e8ea',a:'#8a8f96'},{t:'car',c:'#4a6fa5',a:'#c9d6ea'},{t:'deb'},{t:'oil'}];
+// Obstacles come in rows that all move at the same speed, so they never overlap.
+// Every row leaves at least one free lane, and that lane is always reachable
+// from the previous free lane (one lane change at most): crashes come from speed, not walls.
+let lastFree=1,prevFree=[0,1,2];
 function spawn(){
-  const free=[0,1,2];const n=Math.random()<Math.min(.35,dist/5000)?2:1;
-  for(let i=0;i<n;i++){const l=free.splice(Math.floor(Math.random()*free.length),1)[0];const k=KINDS[Math.floor(Math.random()*KINDS.length)];
-    obs.push({l,y:-80,k,v:k.t==='car'?.45+Math.random()*.25:0,pass:false});}
+  // free lanes of the next row must be reachable (same or neighbouring lane) from EVERY lane
+  // that was free in the previous row, because the player could be in any of them
+  const ok=l=>prevFree.every(f=>Math.abs(f-l)<=1);
+  let blocked;
+  const twoOpts=[0,1,2].filter(ok);
+  if(Math.random()<.5&&twoOpts.length){
+    const fl=twoOpts[Math.floor(Math.random()*twoOpts.length)];
+    blocked=[0,1,2].filter(l=>l!==fl);
+  }else{
+    // one blocked lane: pick one that still leaves, for every previous free lane, a reachable free lane
+    const cand=[0,1,2].filter(b=>prevFree.every(f=>[0,1,2].some(l=>l!==b&&Math.abs(f-l)<=1)));
+    blocked=[cand[Math.floor(Math.random()*cand.length)]];
+  }
+  prevFree=[0,1,2].filter(l=>!blocked.includes(l)); lastFree=prevFree[0];
+  lastRow++;
+  for(const l of blocked){const k=KINDS[Math.floor(Math.random()*KINDS.length)];
+    obs.push({l,y:-80,k,v:.5,pass:false,row:lastRow});}
 }
 
 function loop(now){
   const dt=Math.min(.05,(now-(last||now))/1000);last=now;
   if(st==='lights'){
     const e=now-lightT;
-    if(!outAt){const L=Math.min(5,Math.floor(e/800));if(L>lights){lights=L;beep(660,.12)}
-      if(lights===5&&!outTime)outTime=e+400+Math.random()*2200;
+    if(e<0){}else if(!outAt){const L=Math.min(5,Math.floor(e/250));if(L>lights){lights=L;beep(660,.08)}
+      if(lights===5&&!outTime)outTime=e+300+Math.random()*800;
       if(outTime&&e>outTime){outAt=now;outTime=0;beep(990,.08,'triangle',.06)}}
-    else if(now-outAt>2500){reaction=2.5;msg('TOO SLOW',1200);begin(20)}
+    else if(now-outAt>2500){reaction=2.5;msg('TOO SLOW',1000);begin(1)}
   }
   if(st==='race'){
-    speed=Math.min(20,speed+dt*(jump&&now-t0<3000?.12:.3));
+    speed=SPEED;
     const px=speed*dt*H*.085;scroll+=px;dist+=speed*dt*3.6;
-    spawnT-=px;if(spawnT<=0){spawn();spawnT=Math.max(H*.32,H*.6-dist*.12)}
+    spawnT-=px;if(spawnT<=0){spawn();spawnT=H*.46}
     carX+= (laneX(lane)-carX)*Math.min(1,dt*16);
     const cy=H*.78,cw=26*(W/360)*1.1;
     for(const o of obs){o.y+=px*(1-o.v);
       const ox=laneX(o.l);
       if(Math.abs(ox-carX)<cw*1.0&&Math.abs(o.y-cy)<cw*1.6){
-        if(o.k.t==='oil'){if(!o.hit){o.hit=true;speed*=.6;shake=.3;msg('OIL!',700);beep(200,.2,'sawtooth')}}
-        else{crash();break}}
-      if(!o.pass&&o.y>cy+40){o.pass=true;if(o.k.t==='car'&&pos>1){pos--;passed++;$('pos').textContent='P'+pos;beep(880,.07,'triangle');if(pos===1)msg('P1! LEADING',1100)}}
+        crash();break}
+      if(!o.pass&&o.y>cy+40){o.pass=true;if(o.row>scoredRow){scoredRow=o.row;score++;$('score').textContent=score;beep(1320,.06,'triangle',.07);if(score===best+1&&best>0)msg('NEW BEST!',900)}}
     }
     obs=obs.filter(o=>o.y<H+100);
-    $('dist').textContent=Math.floor(dist)+' M';
     raceSecs=(now-raceT0)/1000;$('time').textContent=raceSecs.toFixed(1)+' S';
   }
   // draw
@@ -207,28 +239,29 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 function crash(){
-  st='over';flash=.6;shake=.4;beep(90,.5,'sawtooth',.14);
+  st='over';flash=.6;shake=.4;beep(90,.5,'sawtooth',.14);overAt=performance.now()+350;
   const d=Math.floor(dist);
-  try{if(parent!==window)parent.postMessage({type:'lng-dash-score',distance:d,reaction_ms:jump||reaction>=2.5?null:Math.round(reaction*1000),finish_position:pos,duration_ms:Math.round(raceSecs*1000)},location.origin)}catch(e){}
-  if(d>best){best=d;try{localStorage.setItem('lngBest',best)}catch(e){}}
+  try{if(parent!==window)parent.postMessage({type:'lng-dash-score',score,distance:d,reaction_ms:reaction>=2.5?null:Math.round(reaction*1000),finish_position:1,duration_ms:Math.round(raceSecs*1000)},location.origin)}catch(e){}
+  const isBest=score>best; if(isBest){best=score;try{localStorage.setItem('lngBestScore',best)}catch(e){}}
   setTimeout(()=>{
-    $('oT').textContent=pos===1?'CRASHED FROM P1':'CRASHED';
-    $('oR').textContent=jump?'Jump start! Reaction: penalty':'Reaction: '+(reaction>=2.5?'too slow':reaction.toFixed(3)+' s')+(reaction&&reaction<.2?' (faster than an F1 driver!)':'');
-    $('oS').textContent=d+' M in '+raceSecs.toFixed(1)+' S';
-    $('oP').textContent='Finished P'+pos+' · overtakes: '+passed+' · best '+best+' m';
-    $('over').classList.remove('hide');$('best').textContent='Your best: '+best+' m';
-  },700);
+    $('oT').textContent=isBest&&score>0?'NEW BEST!':'CRASHED';
+    $('oM').textContent=medal(score);
+    $('oS').textContent=score;
+    $('oR').textContent=raceSecs.toFixed(1)+' s · reaction '+(reaction>=2.5?'missed (+2.5 s)':reaction.toFixed(3)+' s')+(reaction&&reaction<.2?' · faster than an F1 driver!':'');
+    $('oP').textContent='Best '+best+' · next medal at '+(score<10?10:score<25?25:score<50?50:100)+' · tap anywhere to race again';
+    $('over').classList.remove('hide');showBest();
+  },350);
 }
 requestAnimationFrame(loop);
 
 // ---------- leaderboard (sent by the LightsNGo page around the game) ----------
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function board(b){
-  const rows=(b.rows||[]).map((r,i)=>`<li class="${r.user_id===b.me?'me':''}"><span class="r">${i+1}.</span><span class="n">${esc(r.username)}</span><span class="d">${esc(r.best_distance)} m${r.best_run_ms!=null?' · '+esc((r.best_run_ms/1000).toFixed(1))+' s':''}</span></li>`).join('');
-  const mine=b.myRank?`<div class="mine">You: #${esc(b.myRank)} of ${esc(b.total)} · best ${esc(b.myBest)} m</div>`:'<div class="mine">Finish a run to get on the board</div>';
+  const rows=(b.rows||[]).map((r,i)=>`<li class="${r.user_id===b.me?'me':''}"><span class="r">${i+1}.</span><span class="n">${esc(r.username)}</span><span class="d">${esc(r.best_score??0)}${r.best_score_ms!=null?' · '+esc((r.best_score_ms/1000).toFixed(1))+' s':''}</span></li>`).join('');
+  const mine=b.myRank?`<div class="mine">You: #${esc(b.myRank)} of ${esc(b.total)} · best ${esc(b.myBest)}</div>`:'<div class="mine">Finish a run to get on the board</div>';
   const html=`<h2>ALL-TIME LEADERBOARD</h2><ol>${rows||'<li><span class="n">No scores yet. Be the first!</span></li>'}</ol>${mine}`;
   for(const id of ['b1','b2']){$(id).innerHTML=html;$(id).classList.remove('hide')}
-  if(b.myBest&&b.myBest>best){best=b.myBest;$('best').textContent='Your best: '+best+' m'}
+  if(b.myBest&&b.myBest>best){best=b.myBest;showBest()}
 }
 addEventListener('message',e=>{if(e.origin!==location.origin)return;const m=e.data;if(m&&m.type==='lng-dash-board')board(m)});
 try{if(parent!==window)parent.postMessage({type:'lng-dash-ready'},location.origin)}catch(e){}
