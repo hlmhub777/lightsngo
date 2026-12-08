@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { safeNext } from "@/lib/safeNext";
 import { createClient } from "@/lib/supabase/client";
 import Captcha, { type CaptchaHandle } from "@/components/Captcha";
 import PasswordInput from "@/components/PasswordInput";
@@ -69,7 +70,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.push("/feed");
+    router.push(safeNext());
     router.refresh();
   }
 

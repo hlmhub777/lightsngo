@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyAuthError } from "@/lib/authErrors";
+import { safeNext } from "@/lib/safeNext";
 
 export default function GoogleButton({
   label = "Continue with Google",
@@ -19,7 +20,7 @@ export default function GoogleButton({
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/feed`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext())}`,
         queryParams: { prompt: "select_account" },
       },
     });
