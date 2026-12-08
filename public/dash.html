@@ -30,6 +30,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .tag{margin-top:22px;font:400 16px Anton,Impact,sans-serif;letter-spacing:2px;color:var(--gold)}
 .hide{display:none}
+.btn.ghost{background:transparent;border:2px solid var(--gold);color:var(--gold);box-shadow:none;margin-top:12px}
+#lb .board{max-width:340px;font-size:16px}
+#lb .board li{padding:7px 10px}
 .msg{position:absolute;left:0;right:0;top:36%;text-align:center;font:400 clamp(30px,10vw,46px) Anton,Impact,sans-serif;pointer-events:none;text-shadow:0 3px 12px #000}
 .small{font-size:13px;color:#9aa0aa}
 .board{width:100%;max-width:300px;margin-top:14px;text-align:left;font-size:14px}
@@ -51,9 +54,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <p>Tap the moment the lights go out. Faster reaction = better start.</p>
     <p>Then dodge slow cars and debris. Tap or swipe left / right, or use the arrow keys.</p>
     <button class="btn" id="go">START ENGINE</button>
+    <button class="btn ghost" id="lbBtn">🏆 LEADERBOARD</button>
     <p class="small" id="best"></p>
-    <div class="board hide" id="b1"></div>
     <div class="tag">EVERY FAN. ONE GRID.</div>
+  </div>
+
+  <div class="card hide" id="lb">
+    <div class="board" id="b1"><h2>ALL-TIME LEADERBOARD</h2><p class="small">Loading…</p></div>
+    <button class="btn" id="lbBack">BACK</button>
   </div>
 
   <div class="card hide" id="over">
@@ -93,10 +101,12 @@ const msg=(t,ms=900)=>{$('msg').textContent=t;clearTimeout(msg.h);msg.h=setTimeo
 function start(){
   $('intro').classList.add('hide');$('over').classList.add('hide');
   st='lights';lights=0;lightT=performance.now();outAt=0;jump=false;reaction=0;
-  speed=0;dist=0;pos=20;lane=1;carX=laneX(1);obs=[];spawnT=0;passed=0;dash=0;
+  speed=0;dist=0;pos=20;lane=1;carX=laneX(1);obs=[];spawnT=0;passed=0;lastFree=1;dash=0;
   $('pos').textContent='P20';$('dist').textContent='0 M';$('time').textContent='0.0 S';raceT0=0;raceSecs=0;msg('');
 }
 $('go').onclick=start;$('again').onclick=start;
+$('lbBtn').onclick=()=>{$('intro').classList.add('hide');$('lb').classList.remove('hide')};
+$('lbBack').onclick=()=>{$('lb').classList.add('hide');$('intro').classList.remove('hide')};
 
 // ---------- input ----------
 function act(dir){
@@ -112,7 +122,7 @@ function act(dir){
   if(dir<0&&lane>0){lane--;beep(520,.05)}
   if(dir>0&&lane<LANES-1){lane++;beep(520,.05)}
 }
-function begin(p){st='race';pos=p;raceT0=outAt||performance.now();$('pos').textContent='P'+pos;t0=performance.now();speed=jump?6:8}
+function begin(p){st='race';pos=p;raceT0=outAt||performance.now();$('pos').textContent='P'+pos;t0=performance.now();speed=jump?7:10}
 let sx=null;
 $('stage').addEventListener('pointerdown',e=>{if(e.target.closest('.card'))return;sx=e.clientX;
   if(st==='lights')act(0);});
@@ -160,10 +170,23 @@ function gantry(){
 
 // ---------- obstacles ----------
 const KINDS=[{t:'car',c:'#9aa0a8',a:'#d9dde2'},{t:'car',c:'#e8e8ea',a:'#8a8f96'},{t:'car',c:'#4a6fa5',a:'#c9d6ea'},{t:'deb'},{t:'oil'}];
+// Obstacles come in rows that all move at the same speed, so they never overlap.
+// Every row leaves at least one free lane, and that lane is always reachable
+// from the previous free lane (one lane change at most): crashes come from speed, not walls.
+let lastFree=1;
 function spawn(){
-  const free=[0,1,2];const n=Math.random()<Math.min(.35,dist/5000)?2:1;
-  for(let i=0;i<n;i++){const l=free.splice(Math.floor(Math.random()*free.length),1)[0];const k=KINDS[Math.floor(Math.random()*KINDS.length)];
-    obs.push({l,y:-80,k,v:k.t==='car'?.45+Math.random()*.25:0,pass:false});}
+  const both=Math.random()<Math.min(.6,.15+dist/3000);
+  let blocked;
+  if(both){
+    const opts=[lastFree-1,lastFree,lastFree+1].filter(l=>l>=0&&l<=2);
+    const fl=opts[Math.floor(Math.random()*opts.length)];
+    blocked=[0,1,2].filter(l=>l!==fl); lastFree=fl;
+  }else{
+    const l=Math.floor(Math.random()*3); blocked=[l];
+    if(l===lastFree){const nb=[l-1,l+1].filter(x=>x>=0&&x<=2); lastFree=nb[Math.floor(Math.random()*nb.length)];}
+  }
+  for(const l of blocked){const k=KINDS[Math.floor(Math.random()*KINDS.length)];
+    obs.push({l,y:-80,k,v:.5,pass:false});}
 }
 
 function loop(now){
@@ -176,9 +199,9 @@ function loop(now){
     else if(now-outAt>2500){reaction=2.5;msg('TOO SLOW',1200);begin(20)}
   }
   if(st==='race'){
-    speed=Math.min(20,speed+dt*(jump&&now-t0<3000?.12:.3));
+    speed=Math.min(60,speed+dt*(jump&&now-t0<3000?.15:.4));
     const px=speed*dt*H*.085;scroll+=px;dist+=speed*dt*3.6;
-    spawnT-=px;if(spawnT<=0){spawn();spawnT=Math.max(H*.32,H*.6-dist*.12)}
+    spawnT-=px;if(spawnT<=0){spawn();spawnT=Math.max(H*.34,H*.5-dist*.04)}
     carX+= (laneX(lane)-carX)*Math.min(1,dt*16);
     const cy=H*.78,cw=26*(W/360)*1.1;
     for(const o of obs){o.y+=px*(1-o.v);
@@ -213,7 +236,7 @@ function crash(){
   if(d>best){best=d;try{localStorage.setItem('lngBest',best)}catch(e){}}
   setTimeout(()=>{
     $('oT').textContent=pos===1?'CRASHED FROM P1':'CRASHED';
-    $('oR').textContent=jump?'Jump start! Reaction: penalty':'Reaction: '+(reaction>=2.5?'too slow':reaction.toFixed(3)+' s')+(reaction&&reaction<.2?' (faster than an F1 driver!)':'');
+    $('oR').textContent=jump?'Jump start! Reaction: penalty':'Reaction: '+(reaction>=2.5?'missed the start (+2.5 s lost)':reaction.toFixed(3)+' s (counts in your time)')+(reaction&&reaction<.2?' (faster than an F1 driver!)':'');
     $('oS').textContent=d+' M in '+raceSecs.toFixed(1)+' S';
     $('oP').textContent='Finished P'+pos+' · overtakes: '+passed+' · best '+best+' m';
     $('over').classList.remove('hide');$('best').textContent='Your best: '+best+' m';
