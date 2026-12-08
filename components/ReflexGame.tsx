@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Phase = "ready" | "lights" | "go" | "result" | "jump";
-type Row = { username: string; best_ms: number; attempts: number };
+type Row = { username: string; best_ms: number; attempts: number; driver_label: string | null };
 
 const F1_MS = 200; // typical F1 driver reaction at a race start (in the car)
 const FAN_MS = 320; // typical fan on a phone: human reaction plus touchscreen and display delay
@@ -260,12 +260,28 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
       <div className="mt-6">
         <h2 className="font-display text-lg font-700 tracking-wide text-flag-amber">FASTEST FANS</h2>
         <p className="text-xs text-paper/60">🌍 One worldwide leaderboard: you&rsquo;re racing F1 fans from every country.</p>
+        {(() => {
+          const pro = board.find((r) => r.driver_label);
+          return pro ? (
+            <p className="mt-2 rounded-sm border border-flag-amber/40 bg-asphalt-900 px-3 py-2 text-sm text-paper">
+              🏁 <b>Beat the pro:</b> {pro.username} ({pro.driver_label}) ·{" "}
+              <span className="whitespace-nowrap font-mono">{(pro.best_ms / 1000).toFixed(3)} s</span>
+            </p>
+          ) : null;
+        })()}
         <ol className="mt-2 divide-y divide-asphalt-800 rounded-sm border border-asphalt-700 bg-asphalt-900 text-sm">
           {board.length === 0 && <li className="px-4 py-3 text-paper/60">No times yet. Be the first!</li>}
           {board.map((r, i) => (
             <li key={r.username + i} className="flex items-center gap-3 px-4 py-2.5">
               <span className="w-6 text-paper/50">{i + 1}.</span>
-              <span className="min-w-0 flex-1 truncate text-paper">{r.username}</span>
+              <span className="min-w-0 flex-1 truncate text-paper">
+                {r.username}
+                {r.driver_label && (
+                  <span className="ml-2 rounded-sm bg-flag-amber/15 px-1.5 py-0.5 align-middle text-[11px] font-medium text-flag-amber">
+                    ✔ {r.driver_label}
+                  </span>
+                )}
+              </span>
               <span className="font-mono text-paper">{(r.best_ms / 1000).toFixed(3)} s</span>
             </li>
           ))}
