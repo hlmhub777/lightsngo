@@ -259,6 +259,7 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
       {/* Public leaderboard: usernames and best times only */}
       <div className="mt-6">
         <h2 className="font-display text-lg font-700 tracking-wide text-flag-amber">FASTEST FANS</h2>
+        <p className="text-xs text-paper/60">🌍 One worldwide leaderboard: you&rsquo;re racing F1 fans from every country.</p>
         <ol className="mt-2 divide-y divide-asphalt-800 rounded-sm border border-asphalt-700 bg-asphalt-900 text-sm">
           {board.length === 0 && <li className="px-4 py-3 text-paper/60">No times yet. Be the first!</li>}
           {board.map((r, i) => (
@@ -276,7 +277,10 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
         )}
       </div>
 
-      <p className="mt-6 text-center text-xs text-paper/40">
+      <p className="mt-6 text-center text-sm text-paper/70">
+        🌍 Every time goes on one global board. Beat fans from all over the world, one lights-out at a time.
+      </p>
+      <p className="mt-2 text-center text-xs text-paper/40">
         F1 drivers react in about 0.2 s. Phones add a little touch and screen delay, the same for everyone on the board. Times under 0.100 s count as a jump start.
       </p>
     </div>
