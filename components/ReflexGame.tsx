@@ -5,17 +5,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Phase = "ready" | "lights" | "go" | "result" | "jump";
-type Row = { username: string; best_ms: number; attempts: number };
+type Row = { username: string; best_ms: number; attempts: number; driver_label: string | null };
 
-const F1_MS = 200; // typical F1 driver reaction at a race start
-const HUMAN_MS = 273; // average human visual reaction time
+const F1_MS = 200; // typical F1 driver reaction at a race start (in the car)
+const FAN_MS = 320; // typical fan on a phone: human reaction plus touchscreen and display delay
 const MIN_REAL_MS = 100; // faster than this is a guess, not a reaction
 
+// Thresholds are for phone times: phones add roughly 50–150 ms of touch and screen delay.
 function verdict(ms: number) {
-  if (ms < 180) return "Faster than most F1 drivers. Are you sure you're not on the grid?";
-  if (ms <= 220) return "F1 driver reflexes. Lights out and away you go!";
-  if (ms <= 273) return "Quicker than the average human. Close to the grid!";
-  if (ms <= 350) return "Average human. The grid would have left you behind.";
+  if (ms < 190) return "Faster than most F1 drivers. Are you sure you're not on the grid?";
+  if (ms <= 230) return "F1-level reflexes. Lights out and away you go!";
+  if (ms <= 280) return "Close to the grid! Quicker than most fans.";
+  if (ms <= 350) return "Average fan. The grid would have left you behind.";
   return "Still on the grid… try again!";
 }
 
@@ -31,6 +32,7 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
   const [myRank, setMyRank] = useState<{ rank: number; total: number; best: number } | null>(null);
 
   const outAt = useRef(0);
+  const frameMs = useRef(16.7);
   const timers = useRef<number[]>([]);
   const clearTimers = () => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -61,6 +63,21 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
     return clearTimers;
   }, [loadBoard]);
 
+  // Measure this screen's frame time (60/90/120 Hz), so "lights out" is timed at the frame it is shown.
+  useEffect(() => {
+    let n = 0;
+    let t0 = 0;
+    let id = 0;
+    const f = (t: number) => {
+      if (!n) t0 = t;
+      n++;
+      if (n < 31) id = requestAnimationFrame(f);
+      else frameMs.current = (t - t0) / 30;
+    };
+    id = requestAnimationFrame(f);
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   function startSequence() {
     clearTimers();
     setLit(0);
@@ -74,9 +91,13 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
     const hold = 5 * 800 + 400 + Math.random() * 2400;
     timers.current.push(
       window.setTimeout(() => {
-        setLit(0);
-        outAt.current = performance.now();
-        setPhase("go");
+        // Switch the lights off inside an animation frame: they reach the screen one frame later,
+        // so the clock starts when the player can actually see lights out.
+        requestAnimationFrame((t) => {
+          setLit(0);
+          outAt.current = t + frameMs.current;
+          setPhase("go");
+        });
       }, hold)
     );
   }
@@ -94,7 +115,7 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
     }
   }
 
-  function tap() {
+  function tap(touchedAt: number = performance.now()) {
     if (phase === "ready" || phase === "result" || phase === "jump") {
       startSequence();
     } else if (phase === "lights") {
@@ -102,7 +123,8 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
       setLit(0);
       setPhase("jump");
     } else if (phase === "go") {
-      const reaction = Math.round(performance.now() - outAt.current);
+      // touchedAt is when the screen registered the touch, not when the code got round to it.
+      const reaction = Math.round(touchedAt - outAt.current);
       if (reaction < MIN_REAL_MS) {
         setPhase("jump");
         return;
@@ -116,7 +138,7 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === "Space" || e.key === "Enter") {
         e.preventDefault();
-        tap();
+        tap(e.timeStamp || performance.now());
       }
     };
     window.addEventListener("keydown", onKey);
@@ -139,7 +161,7 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
         type="button"
         onPointerDown={(e) => {
           e.preventDefault();
-          tap();
+          tap(e.nativeEvent.timeStamp || performance.now());
         }}
         className="mt-5 flex w-full select-none flex-col items-center justify-center rounded-sm border border-asphalt-700 bg-asphalt-900 px-4 py-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-flag-amber"
         style={{ touchAction: "manipulation", minHeight: 300 }}
@@ -188,11 +210,11 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
         <div className="mt-4 space-y-2 rounded-sm border border-asphalt-700 bg-asphalt-900 p-4 text-sm">
           {[
             { label: "You", v: ms, c: "#F5A623" },
-            { label: "F1 driver", v: F1_MS, c: "#E10600" },
-            { label: "Average human", v: HUMAN_MS, c: "#3A4250" },
+            { label: "F1 driver (in the car)", v: F1_MS, c: "#E10600" },
+            { label: "Fan on a phone", v: FAN_MS, c: "#3A4250" },
           ].map((r) => (
             <div key={r.label} className="flex items-center gap-3">
-              <span className="w-28 shrink-0 text-paper/80">{r.label}</span>
+              <span className="w-36 shrink-0 text-paper/80">{r.label}</span>
               <span className="h-3 min-w-0 flex-1 rounded-sm bg-asphalt-800">
                 <span className="block h-3 rounded-sm" style={{ width: bar(r.v), backgroundColor: r.c }} />
               </span>
@@ -237,12 +259,29 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
       {/* Public leaderboard: usernames and best times only */}
       <div className="mt-6">
         <h2 className="font-display text-lg font-700 tracking-wide text-flag-amber">FASTEST FANS</h2>
+        <p className="text-xs text-paper/60">🌍 One worldwide leaderboard: you&rsquo;re racing F1 fans from every country.</p>
+        {(() => {
+          const pro = board.find((r) => r.driver_label);
+          return pro ? (
+            <p className="mt-2 rounded-sm border border-flag-amber/40 bg-asphalt-900 px-3 py-2 text-sm text-paper">
+              🏁 <b>Beat the pro:</b> {pro.username} ({pro.driver_label}) ·{" "}
+              <span className="whitespace-nowrap font-mono">{(pro.best_ms / 1000).toFixed(3)} s</span>
+            </p>
+          ) : null;
+        })()}
         <ol className="mt-2 divide-y divide-asphalt-800 rounded-sm border border-asphalt-700 bg-asphalt-900 text-sm">
           {board.length === 0 && <li className="px-4 py-3 text-paper/60">No times yet. Be the first!</li>}
           {board.map((r, i) => (
             <li key={r.username + i} className="flex items-center gap-3 px-4 py-2.5">
               <span className="w-6 text-paper/50">{i + 1}.</span>
-              <span className="min-w-0 flex-1 truncate text-paper">{r.username}</span>
+              <span className="min-w-0 flex-1 truncate text-paper">
+                {r.username}
+                {r.driver_label && (
+                  <span className="ml-2 rounded-sm bg-flag-amber/15 px-1.5 py-0.5 align-middle text-[11px] font-medium text-flag-amber">
+                    ✔ {r.driver_label}
+                  </span>
+                )}
+              </span>
               <span className="font-mono text-paper">{(r.best_ms / 1000).toFixed(3)} s</span>
             </li>
           ))}
@@ -254,8 +293,11 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
         )}
       </div>
 
-      <p className="mt-6 text-center text-xs text-paper/40">
-        F1 drivers typically react in about 0.2 s. Times under 0.100 s count as a jump start.
+      <p className="mt-6 text-center text-sm text-paper/70">
+        🌍 Every time goes on one global board. Beat fans from all over the world, one lights-out at a time.
+      </p>
+      <p className="mt-2 text-center text-xs text-paper/40">
+        F1 drivers react in about 0.2 s. Phones add a little touch and screen delay, the same for everyone on the board. Times under 0.100 s count as a jump start.
       </p>
     </div>
   );
