@@ -171,7 +171,7 @@ function gantry(){
     if(on){x.shadowColor='#E10600';x.shadowBlur=26;x.fillStyle='#E10600'}else{x.shadowBlur=0;x.fillStyle='#3a1414'}
     x.fill();x.shadowBlur=0;if(on){x.fillStyle='rgba(255,255,255,.5)';x.beginPath();x.arc(x0+i*gap-r*.3,y-r*.35,r*.25,0,7);x.fill()}}
   x.fillStyle='#fff';x.font=`${Math.round(r*1.1)}px Anton, Impact, sans-serif`;x.textAlign='center';
-  x.fillText(outAt?'GO! TAP NOW':'WAIT FOR LIGHTS OUT…',W/2,y+r*3.3);
+  x.fillText('TAP WHEN THE LIGHTS GO OUT',W/2,y+r*3.3);
 }
 
 // ---------- obstacles ----------

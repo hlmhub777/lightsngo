@@ -163,10 +163,10 @@ export default function ReflexGame({ userId }: { userId: string | null }) {
           {phase === "ready" && (
             <p className="font-display text-3xl font-700 text-paper">TAP TO START</p>
           )}
-          {phase === "lights" && (
-            <p className="font-display text-2xl font-700 text-paper/70">WAIT FOR LIGHTS OUT…</p>
+          {/* Like a real F1 start: no "GO" sign. The text stays the same, the only cue is the lights going out. */}
+          {(phase === "lights" || phase === "go") && (
+            <p className="font-display text-2xl font-700 text-paper/70">TAP WHEN THE LIGHTS GO OUT</p>
           )}
-          {phase === "go" && <p className="font-display text-5xl font-700 text-signal-green">GO!</p>}
           {phase === "jump" && (
             <>
               <p className="font-display text-4xl font-700 text-flag-red">JUMP START!</p>
