@@ -25,7 +25,14 @@ export default async function Home() {
         been there, and a place to keep talking with the ones you meet along
         the way.
       </p>
-      <div className="mt-9 flex gap-3">
+      <Link
+        href="/reflex"
+        className="mt-9 inline-flex items-center gap-2 rounded-sm border border-flag-amber/60 bg-asphalt-900 px-6 py-3 font-display text-lg font-700 tracking-wide text-flag-amber hover:border-flag-amber"
+      >
+        ⏱ Test your F1 reflexes
+      </Link>
+      <p className="mt-2 text-xs text-paper/50">Free, no account needed. F1 drivers react in ~0.2 s.</p>
+      <div className="mt-8 flex gap-3">
         <Link
           href="/signup"
           className="rounded-sm bg-flag-red px-6 py-3 font-medium text-paper hover:bg-flag-red/90"
