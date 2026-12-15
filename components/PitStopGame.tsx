@@ -69,7 +69,7 @@ export default function PitStopGame({ userId }: { userId: string }) {
   return (
     <iframe
       ref={frame}
-      src="/pitstop.html"
+      src="/pitstop.html?v=2"
       title="LightsNGo Pit Stop"
       className="block h-[calc(100dvh-57px)] w-full border-0"
     />
