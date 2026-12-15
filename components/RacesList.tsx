@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import TrackIcon from "@/components/TrackIcon";
+import { trackForRace } from "@/lib/trackShapes";
 
 type Race = {
   slug: string;
@@ -136,9 +138,12 @@ export default function RacesList({ races }: { races: Race[] }) {
             <Link
               key={race.slug}
               href={`/races/${race.slug}`}
-              className="flex items-center justify-between rounded-sm border border-asphalt-700 bg-asphalt-900 px-4 py-3 hover:border-flag-red"
+              className="flex items-center gap-3 rounded-sm border border-asphalt-700 bg-asphalt-900 px-4 py-3 hover:border-flag-red"
             >
-              <div>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-asphalt-800 text-flag-amber">
+                <TrackIcon name={trackForRace(race.slug)} size={32} />
+              </span>
+              <div className="min-w-0 flex-1">
                 <p className="font-display text-lg font-600 text-paper">
                   {race.name}
                 </p>
