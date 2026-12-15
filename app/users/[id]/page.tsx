@@ -7,6 +7,7 @@ import AcceptContactButton from "@/components/AcceptContactButton";
 import ReportButton from "@/components/ReportButton";
 import ContactActions from "@/components/ContactActions";
 import { ageFromBirthYear, circuitFlag } from "@/lib/circuits";
+import TrackIcon from "@/components/TrackIcon";
 import FanCard from "@/components/FanCard";
 import { getFanCardData } from "@/lib/fanCard";
 
@@ -187,8 +188,9 @@ export default async function UserProfilePage({
             {tracks.map((t) => (
               <span
                 key={t}
-                className="rounded-sm border border-asphalt-600 bg-asphalt-900 px-2 py-1 text-xs text-paper/85"
+                className="inline-flex items-center gap-1.5 rounded-sm border border-asphalt-600 bg-asphalt-900 px-2 py-1 text-xs text-paper/85"
               >
+                <TrackIcon name={t} size={16} />
                 {circuitFlag(t)} {t}
               </span>
             ))}
