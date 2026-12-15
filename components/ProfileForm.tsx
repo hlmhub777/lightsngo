@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import AvatarUpload from "@/components/AvatarUpload";
 import { CIRCUITS } from "@/lib/circuits";
+import TrackIcon from "@/components/TrackIcon";
 
 type Profile = {
   id: string;
@@ -242,12 +243,13 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
                 onClick={() => toggleTrack(c.name)}
                 aria-pressed={on}
                 className={
-                  "rounded-sm border px-2 py-1 text-xs transition " +
+                  "inline-flex items-center gap-1.5 rounded-sm border px-2 py-1 text-xs transition " +
                   (on
                     ? "border-flag-red bg-flag-red/15 text-paper"
                     : "border-asphalt-600 text-paper/60 hover:border-paper/40 hover:text-paper")
                 }
               >
+                <TrackIcon name={c.name} size={16} />
                 {c.flag} {c.name}
               </button>
             );

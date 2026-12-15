@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import GameIcon from "@/components/GameIcon";
 
 export const metadata = {
   title: "Play — LightsNGo games",
@@ -10,24 +11,28 @@ export const metadata = {
 const GAMES = [
   {
     href: "/reflex",
+    icon: "reflex" as const,
     name: "Reflex",
     line: "Five red lights. Lights out. Tap. Are you as fast as an F1 driver (~0.2 s)?",
     tag: "One tap",
   },
   {
     href: "/play/dash",
+    icon: "dash" as const,
     name: "Dash",
     line: "Launch off the line, then dodge every row of cars. +1 per row. One touch and it's over.",
     tag: "Endless",
   },
   {
     href: "/play/pitstop",
+    icon: "pitstop" as const,
     name: "Pit Stop",
     line: "Roll in at 80 km/h. Tap once to brake. Stop your nose exactly on the yellow line.",
     tag: "One try",
   },
   {
     href: "/play/line",
+    icon: "line" as const,
     name: "Racing Line",
     line: "One lap of Monaco from the back of the grid. A better line carries more speed: pass them all.",
     tag: "Monaco",
@@ -50,13 +55,17 @@ export default async function PlayPage() {
           <Link
             key={g.href}
             href={g.href}
-            className="block rounded-sm border border-asphalt-700 bg-asphalt-900 p-5 hover:border-flag-red"
+            className="flex items-center gap-4 rounded-md border border-asphalt-700 bg-asphalt-900 p-3 pr-4 transition hover:border-flag-red active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between">
-              <span className="font-display text-2xl font-700 text-paper">{g.name}</span>
-              <span className="rounded-sm bg-asphalt-800 px-2 py-0.5 font-mono text-xs text-flag-amber">{g.tag}</span>
+            <GameIcon game={g.icon} size={72} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-display text-xl font-700 text-paper">{g.name}</span>
+                <span className="shrink-0 rounded-sm bg-asphalt-800 px-2 py-0.5 font-mono text-[11px] text-flag-amber">{g.tag}</span>
+              </div>
+              <p className="mt-1 text-[13px] leading-snug text-paper/65">{g.line}</p>
             </div>
-            <p className="mt-1.5 text-sm text-paper/70">{g.line}</p>
+            <span aria-hidden className="font-display text-2xl text-flag-red">›</span>
           </Link>
         ))}
       </div>
