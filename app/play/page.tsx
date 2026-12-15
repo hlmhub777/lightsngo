@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata = {
   title: "Play — LightsNGo games",
-  description: "Two F1 games for LightsNGo fans: the Reflex test and Dash. Every score goes on the all-time leaderboard.",
+  description: "Three F1 games for LightsNGo fans: the Reflex test, Dash and Pit Stop. Every score goes on the all-time leaderboard.",
 };
 
 const GAMES = [
@@ -20,6 +20,12 @@ const GAMES = [
     line: "Launch off the line, then dodge every row of cars. +1 per row. One touch and it's over.",
     tag: "Endless",
   },
+  {
+    href: "/play/pitstop",
+    name: "Pit Stop",
+    line: "Roll in at 80 km/h. Tap once to brake. Stop your nose exactly on the yellow line.",
+    tag: "One try",
+  },
 ];
 
 export default async function PlayPage() {
@@ -32,7 +38,7 @@ export default async function PlayPage() {
   return (
     <div className="mx-auto w-full max-w-md px-4 pb-16 pt-8">
       <h1 className="font-display text-3xl font-700 text-paper">Play</h1>
-      <p className="mt-1 text-sm text-paper/60">Two F1 games. Every score goes on the all-time leaderboard.</p>
+      <p className="mt-1 text-sm text-paper/60">Three F1 games. Every score goes on the all-time leaderboard.</p>
       <div className="mt-5 space-y-3">
         {GAMES.map((g) => (
           <Link
