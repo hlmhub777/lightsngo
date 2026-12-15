@@ -168,7 +168,7 @@ export default async function UserProfilePage({
 
       {sharedCount === 0 && (
         <p className="mt-3 text-sm text-paper/50">
-          {profile.username} hasn&rsquo;t filled in their fan card yet.
+          {profile.username} hasn&rsquo;t filled in their Super Licence yet.
         </p>
       )}
 

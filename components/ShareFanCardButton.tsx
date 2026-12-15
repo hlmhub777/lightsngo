@@ -7,7 +7,7 @@ import { useState } from "react";
 export default function ShareFanCardButton({
   userId,
   username,
-  label = "Share my fan card",
+  label = "Share my Super Licence",
 }: {
   userId: string;
   username: string;
@@ -23,7 +23,7 @@ export default function ShareFanCardButton({
       const res = await fetch(`/api/fan-card/${userId}`, { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
       const blob = await res.blob();
-      const file = new File([blob], `lightsngo-fan-card-${username}.png`, {
+      const file = new File([blob], `lightsngo-super-licence-${username}.png`, {
         type: "image/png",
       });
       const nav = navigator as Navigator & {
@@ -33,8 +33,8 @@ export default function ShareFanCardButton({
         try {
           await nav.share({
             files: [file],
-            title: "My F1 fan card",
-            text: "My F1 fan card — get yours on lightsngo.com 🏁",
+            title: "My F1 Super Licence",
+            text: "My F1 Super Licence — get yours on lightsngo.com 🏁",
           });
         } catch {
           // Closing the share sheet isn't an error.
