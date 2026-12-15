@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { GAMES } from "@/lib/games";
 
 const MAX_BYTES = 50 * 1024 * 1024; // 50 MB, matches the post-media bucket limit
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm";
@@ -18,6 +19,7 @@ export default function PostComposer({ userId, mood = "paddock" }: { userId: str
   const [preview, setPreview] = useState<string | null>(null);
   const [races, setRaces] = useState<RaceOption[]>([]);
   const [raceId, setRaceId] = useState("");
+  const [game, setGame] = useState("");
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,7 +88,8 @@ export default function PostComposer({ userId, mood = "paddock" }: { userId: str
       content: content.trim(),
       image_url,
       video_url,
-      race_event_id: raceId || null,
+      race_event_id: mood === "paddock" ? raceId || null : null,
+      game: mood === "games" ? game || null : null,
       mood,
     });
     setPosting(false);
@@ -94,6 +97,7 @@ export default function PostComposer({ userId, mood = "paddock" }: { userId: str
       setContent("");
       setFile(null);
       setRaceId("");
+      setGame("");
       if (fileRef.current) fileRef.current.value = "";
       router.refresh();
     } else {
@@ -153,18 +157,34 @@ export default function PostComposer({ userId, mood = "paddock" }: { userId: str
         >
           📷 Photo / video
         </button>
-        <select
-          value={raceId}
-          onChange={(e) => setRaceId(e.target.value)}
-          className="rounded-sm border border-asphalt-600 bg-asphalt-900 px-2 py-1.5 text-sm text-paper/80 outline-none focus:border-flag-red"
-        >
-          <option value="">Tag a race (optional)</option>
-          {races.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
+        {mood === "games" ? (
+          <select
+            value={game}
+            onChange={(e) => setGame(e.target.value)}
+            aria-label="Which game?"
+            className="rounded-sm border border-asphalt-600 bg-asphalt-900 px-2 py-1.5 text-sm text-paper/80 outline-none focus:border-flag-red"
+          >
+            <option value="">🎮 Which game? (optional)</option>
+            {GAMES.map((g) => (
+              <option key={g.key} value={g.key}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <select
+            value={raceId}
+            onChange={(e) => setRaceId(e.target.value)}
+            className="rounded-sm border border-asphalt-600 bg-asphalt-900 px-2 py-1.5 text-sm text-paper/80 outline-none focus:border-flag-red"
+          >
+            <option value="">Tag a race (optional)</option>
+            {races.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        )}
         <button
           onClick={handlePost}
           disabled={posting || (!content.trim() && !file)}
