@@ -2,8 +2,8 @@ import Avatar from "@/components/Avatar";
 import { circuitFlag } from "@/lib/circuits";
 import { formatFanNumber, levelFor, type FanCardData } from "@/lib/fanCard";
 
-// The Collector Card: a gold-edged trading-card style fan card.
-// The frame colour follows the fan's level (Rookie → Racer → Podium → Legend).
+// The Super Licence: a gold-edged trading-card style fan card.
+// The frame colour follows the level (Rookie → Driver → Racer → Pro → Champion → Legend).
 export default function FanCard({ card }: { card: FanCardData }) {
   const { level, next } = levelFor(card.points);
   const [a, b, c] = level.frame;
@@ -53,7 +53,7 @@ export default function FanCard({ card }: { card: FanCardData }) {
         <dl className="mt-3 grid grid-cols-3 text-center">
           <Stat label="Races" value={String(card.tracks.length)} />
           <Stat label="Age" value={card.age ? String(card.age) : "—"} />
-          <Stat label="Posts" value={String(card.breakdown.posts)} />
+          <Stat label="Game pts" value={String(card.breakdown.games)} />
         </dl>
 
         <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -95,7 +95,7 @@ export default function FanCard({ card }: { card: FanCardData }) {
         )}
 
         <div className="mt-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-paper/60">
-          <span>Fan {formatFanNumber(card.fanNumber)}</span>
+          <span>Super Licence {formatFanNumber(card.fanNumber)}</span>
           <span>lightsngo.com</span>
         </div>
       </div>

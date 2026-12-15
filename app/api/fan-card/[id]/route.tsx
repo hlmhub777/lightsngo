@@ -33,7 +33,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return new Response("Sign in to see fan cards.", { status: 401 });
+  if (!user) return new Response("Sign in to see Super Licences.", { status: 401 });
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -87,7 +87,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
         }}
       >
         <div style={{ fontSize: 44, letterSpacing: 10, color: "rgba(243,241,236,0.6)", marginBottom: 40 }}>
-          MY F1 FAN CARD
+          MY F1 SUPER LICENCE
         </div>
         <div
           style={{
@@ -179,7 +179,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
             <div style={{ display: "flex", justifyContent: "space-around", marginTop: 40 }}>
               {stat("RACES", String(card.tracks.length))}
               {stat("AGE", card.age ? String(card.age) : "—")}
-              {stat("POSTS", String(card.breakdown.posts))}
+              {stat("GAME PTS", String(card.breakdown.games))}
             </div>
 
             <div style={{ display: "flex", justifyContent: "space-around", marginTop: 44 }}>
@@ -202,7 +202,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
                 color: "rgba(243,241,236,0.65)",
               }}
             >
-              <span>{`FAN ${formatFanNumber(card.fanNumber)}`}</span>
+              <span>{`LICENCE ${formatFanNumber(card.fanNumber)}`}</span>
               <span>LIGHTSNGO.COM</span>
             </div>
           </div>

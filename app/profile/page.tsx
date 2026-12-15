@@ -6,7 +6,7 @@ import DeleteAccountButton from "@/components/DeleteAccountButton";
 import BlockedUsersList from "@/components/BlockedUsersList";
 import FanCard from "@/components/FanCard";
 import ShareFanCardButton from "@/components/ShareFanCardButton";
-import { POINTS, getFanCardData } from "@/lib/fanCard";
+import { GAME_POINTS, POINTS, getFanCardData } from "@/lib/fanCard";
 
 export default async function ProfilePage() {
   const supabase = createClient();
@@ -61,7 +61,7 @@ export default async function ProfilePage() {
 
       <section className="mt-6">
         <h2 className="mb-3 font-mono text-xs uppercase tracking-widest text-paper/50">
-          Your fan card
+          Your Super Licence
         </h2>
         <FanCard card={card} />
         <div className="mt-4">
@@ -76,14 +76,25 @@ export default async function ProfilePage() {
             <li>❤️ Like from another fan: +{POINTS.likeReceived}</li>
             <li>✅ Complete profile (photo, country, birth year, team, driver): +{POINTS.completeProfile}</li>
           </ul>
+          <p className="mt-3 text-paper/85">🎮 LightsNGo games (your best results count, each once):</p>
+          <ul className="mt-1 space-y-1">
+            <li>Play Reflex/Dash, Pit Stop, Racing Line: +{GAME_POINTS.played} each</li>
+            {GAME_POINTS.reflex.map((t) => (
+              <li key={t.label}>⚡ {t.label}: +{t.pts}</li>
+            ))}
+            {GAME_POINTS.pitstop.map((t) => (
+              <li key={t.label}>🛑 {t.label}: +{t.pts}</li>
+            ))}
+            <li>🏆 Win at Monaco in Racing Line: +{GAME_POINTS.line.win} (podium: +{GAME_POINTS.line.podium})</li>
+          </ul>
           <p className="mt-2 text-paper/50">
-            Levels: Rookie → Racer (250) → Podium (1,000) → Legend (3,000).
-            New card designs unlock with your level soon.
+            Levels: Rookie → Driver (100) → Racer (250) → Pro (600) → Champion (1,000) → Legend (3,000).
+            New licence designs unlock with your level soon.
           </p>
         </details>
         <p className="mt-3 rounded-sm border border-dashed border-flag-amber/40 px-3 py-2 text-sm text-paper/70">
           <span className="font-medium text-flag-amber">Coming soon:</span>{" "}
-          your fan card printed as a real card or sticker, with a QR code to
+          your Super Licence printed as a real card or sticker, with a QR code to
           your profile. It will be available later for a small fee.
         </p>
       </section>
