@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LightsNGo Pit Stop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: one shot, no second chances
+   IDEA: you are in the cockpit, rolling down the pit lane at the limiter; one tap = brakes, stop the nose on the yellow line
+   COLOUR and TYPE: asphalt black, LightsNGo red #E10600, gold #D4AF37; Anton + Inter */
+:root{color-scheme:dark;--bg:#0b0c0f;--ink:#f4f4f4;--red:#E10600;--gold:#D4AF37;--green:#28d25a;--yel:#ffc800}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#stage{position:relative;height:100dvh;max-width:min(100vw,calc(100dvh*0.5625));margin:0 auto;overflow:hidden;background:#15171c}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font:22px Anton,Impact,sans-serif;letter-spacing:.5px;pointer-events:none;text-shadow:0 2px 6px #000}
+.hud b{color:var(--gold);font-weight:400}
+.lim{font:14px Anton,Impact,sans-serif;letter-spacing:1.5px;padding:3px 10px;border-radius:999px;background:#2a2d34;color:#9aa0aa}
+.lim.on{background:var(--yel);color:#000}
+.card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,rgba(20,22,28,.82),rgba(5,6,8,.95));overflow:auto}
+.card h1{font:400 clamp(40px,12vw,58px)/1 Anton,Impact,sans-serif;margin:0 0 6px}
+.card h1 span{color:var(--red)}
+.card p{margin:6px 0;max-width:30ch;color:#cfd2d8}
+.btn{margin-top:18px;min-height:52px;padding:0 34px;border:0;border-radius:999px;background:var(--red);color:#fff;font:400 22px Anton,Impact,sans-serif;letter-spacing:1px;cursor:pointer;box-shadow:0 6px 24px rgba(225,6,0,.45)}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn.ghost{background:transparent;border:2px solid var(--gold);color:var(--gold);box-shadow:none;margin-top:12px}
+.hide{display:none!important}
+.pill{display:inline-block;margin:10px 0 4px;padding:8px 26px;border-radius:999px;font:400 clamp(28px,9vw,40px)/1.1 Anton,Impact,sans-serif;letter-spacing:.5px}
+.pill.g{background:var(--green);color:#000}.pill.y{background:var(--yel);color:#000}.pill.r{background:var(--red);color:#fff}
+.big{font:400 clamp(44px,14vw,64px)/1 Anton,Impact,sans-serif;margin:6px 0 2px}
+.stats{display:flex;gap:16px;justify-content:center;margin-top:8px;font-size:13px;color:#9aa0aa}
+.stats b{display:block;font:400 20px Anton,Impact,sans-serif;color:#fff;letter-spacing:.5px}
+.tap{position:absolute;left:0;right:0;bottom:6%;text-align:center;font:400 22px Anton,Impact,sans-serif;letter-spacing:2px;color:#fff;text-shadow:0 2px 8px #000;pointer-events:none;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.board{width:100%;max-width:320px;margin-top:14px;text-align:left;font-size:14px}
+.board h2{font:400 18px Anton,Impact,sans-serif;letter-spacing:1px;margin:0 0 6px;color:var(--gold);text-align:center}
+.board ol{list-style:none;margin:0;padding:0}
+.board li{display:flex;gap:8px;padding:5px 8px;border-radius:6px}
+.board li:nth-child(odd){background:rgba(255,255,255,.05)}
+.board li.me{background:rgba(212,175,55,.18)}
+.board .r{width:2.2em;color:#9aa0aa}.board .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board .d{font-variant-numeric:tabular-nums}
+.board .mine{margin-top:6px;text-align:center;color:#cfd2d8}
+.small{font-size:13px;color:#9aa0aa}
+@media (prefers-reduced-motion:reduce){.tap{animation:none}}
+</style></head><body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div class="hud"><div><b id="spd">80</b> KM/H</div><div class="lim on" id="lim">PIT LIMITER</div></div>
+  <div class="tap hide" id="tap">TAP TO BRAKE</div>
+
+  <div class="card" id="intro">
+    <h1>PIT<span>STOP</span></h1>
+    <p>You roll down the pit lane at 80 km/h.</p>
+    <p><b>Tap once</b> to hit the brakes. Stop your nose <b>exactly on the yellow line</b>.</p>
+    <p class="small">One tap, no second chance. Real braking: about 3 g.</p>
+    <button class="btn" id="go">ENTER THE PITS</button>
+    <button class="btn ghost" id="lbBtn">🏆 LEADERBOARD</button>
+    <div class="board hide" id="b1"></div>
+  </div>
+
+  <div class="card hide" id="end">
+    <div class="pill" id="vp"></div>
+    <div class="big" id="vd"></div>
+    <p id="vt"></p>
+    <div class="stats"><div><b id="sBrake"></b>braked at</div><div><b id="sG"></b>peak braking</div><div><b id="sT"></b>to stop</div></div>
+    <button class="btn" id="again">TRY AGAIN</button>
+    <div class="board hide" id="b2"></div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('c'),cx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function size(){const r=$('stage').getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',()=>{size();draw()});size();
+
+// ---- physics ----------------------------------------------------------
+const V0=80/3.6;          // pit lane limiter, m/s
+const NOSE=2.0;           // camera sits 2 m behind the front wing
+const G=9.81;
+const LAG=0.06;           // brake pressure build-up, s
+function decel(v){return G*(1.6+0.0025*v*v)} // mechanical grip + a little downforce: ~2.8 g at 80 km/h
+let state='intro',z,v,t,tBrake,zBrake,peakG,last,boxZ,stopT;
+// z = distance from the nose to the yellow line (m). Positive = line still ahead.
+function reset(){boxZ=55+Math.random()*25;z=boxZ;v=V0;t=0;tBrake=null;zBrake=null;peakG=0;stopT=null}
+function step(dt){
+  t+=dt;
+  if(tBrake!=null){
+    const k=Math.min(1,(t-tBrake)/LAG);
+    const a=decel(v)*k; peakG=Math.max(peakG,a/G);
+    v=Math.max(0,v-a*dt);
+  }
+  z-=v*dt;
+  if(v<=0&&state==='run'){finish();}
+  if(tBrake==null&&z<-6&&state==='run'){finish(true)}
+}
+function brake(){if(state!=='run'||tBrake!=null)return;tBrake=t;zBrake=z;$('tap').classList.add('hide');$('lim').classList.remove('on');$('lim').textContent='BRAKING';buzz(30)}
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+
+// ---- drawing (simple pinhole camera, 0.9 m above the asphalt) --------
+const CAMH=0.9;
+function P(x,y,zz){const f=H*0.9,hor=H*0.42;return[W/2+f*x/zz,hor+f*(CAMH-y)/zz]}
+function quad(pts,fill){cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.closePath();cx.fillStyle=fill;cx.fill()}
+function ground(x0,x1,z0,z1,fill){const n=0.35;z0=Math.max(n,z0);z1=Math.max(n,z1);if(z1<=n)return;quad([P(x0,0,z0),P(x1,0,z0),P(x1,0,z1),P(x0,0,z1)],fill)}
+function box3(x0,x1,y0,y1,zz,fill){if(zz<0.4)return;quad([P(x0,y0,zz),P(x1,y0,zz),P(x1,y1,zz),P(x0,y1,zz)],fill)}
+function person(x,zz,col,pose){ // a crew member in team kit (front view)
+  if(zz<0.6)return;
+  const s=H*0.9/zz;const [bx,by]=P(x,0,zz);
+  cx.save();cx.translate(bx,by);cx.scale(s,s);
+  cx.fillStyle='#0d0e11';
+  cx.fillRect(-0.22,-0.85,0.18,0.85);cx.fillRect(0.04,-0.85,0.18,0.85); // legs
+  cx.fillRect(-0.27,-1.5,0.54,0.7);                                     // body
+  cx.fillStyle=col;cx.fillRect(-0.27,-1.2,0.54,0.05);                   // gold stripe
+  cx.fillStyle='#0d0e11';
+  if(pose==='kneel'){cx.fillRect(-0.45,-1.15,0.2,0.12);cx.fillRect(0.25,-1.15,0.2,0.12)}
+  else{cx.fillRect(-0.36,-1.48,0.1,0.6);cx.fillRect(0.26,-1.48,0.1,0.6)}
+  cx.beginPath();cx.arc(0,-1.67,0.15,0,Math.PI*2);cx.fill();           // helmet
+  cx.fillStyle='rgba(212,175,55,.65)';cx.fillRect(-0.1,-1.7,0.2,0.05);  // visor
+  cx.restore();
+}
+function face(pts,fill){ // pts in world coords; skip if anything is behind the near plane
+  for(const q of pts)if(q[2]<0.36)return;
+  quad(pts.map(q=>P(q[0],q[1],q[2])),fill)}
+function draw(){
+  cx.clearRect(0,0,W,H);
+  const hor=H*0.42;
+  let g=cx.createLinearGradient(0,0,0,hor);g.addColorStop(0,'#7fa6cf');g.addColorStop(1,'#dfe7ee');
+  cx.fillStyle=g;cx.fillRect(0,0,W,hor);
+  cx.fillStyle='#4a4d53';cx.fillRect(0,hor,W,H-hor);
+  const zz=(typeof z==='number')?z:60;
+  const off=zz-Math.floor(zz/6)*6;
+  const N=0.36,F=300;
+  // pit wall (left) and garages (right)
+  face([[-4.4,0,N],[-4.4,0,F],[-4.4,1.2,F],[-4.4,1.2,N]],'#d7d9dc');
+  face([[-4.4,1.2,N],[-4.4,1.2,F],[-4.6,1.2,F],[-4.6,1.2,N]],'#f2f2f2');
+  face([[7,0,N],[7,0,F],[7,4.5,F],[7,4.5,N]],'#23262c');
+  for(let k=0;k<50;k++){const a=Math.max(N,k*6+off-6),b=k*6+off-1.2;if(b<=N)continue;
+    face([[7,0,a],[7,0,b],[7,3.2,b],[7,3.2,a]],k%2?'#343943':'#2c3038')}
+  face([[7,4.5,N],[7,4.5,F],[30,4.5,F],[30,4.5,N]],'#1a1c20');
+  // lane lines + centre dashes (speed feel)
+  ground(-3.05,-2.95,N,F,'#f1f1f1');ground(2.95,3.05,N,F,'#f1f1f1');
+  for(let k=-1;k<50;k++){const a=k*6+off;ground(-0.06,0.06,a,a+2.5,'rgba(255,255,255,.22)')}
+  // the box: yellow T, nose must stop on the cross bar
+  ground(-1.1,1.1,zz-0.08,zz+0.08,'#ffd000');
+  ground(-0.07,0.07,zz-3.4,zz-0.08,'#ffd000');
+  ground(-1.3,-1.2,zz-4.8,zz-0.3,'rgba(255,208,0,.75)');ground(1.2,1.3,zz-4.8,zz-0.3,'rgba(255,208,0,.75)');
+  // crew: far ones first
+  const ov=state==='done'&&res&&res.err>0.05&&res.err<50;
+  const crew=[[0,zz+2.2+(ov?Math.min(1.5,res.err*2):0),''],[-2.4,zz-0.3,''],[2.4,zz-0.3,''],[-1.6,zz-0.9,'kneel'],[1.6,zz-0.9,'kneel']];
+  crew.sort((a,b)=>b[1]-a[1]).forEach(c=>person(c[0],c[1]+NOSE,'#D4AF37',c[2]));
+  car();
+}
+function car(){
+  // our car seen from the T-cam above the airbox: matte black, two thin gold lines, no logos
+  const K='#101114',L='rgba(212,175,55,.9)';
+  // front tyres (sides, drawn as front faces)
+  for(const sx of[-1,1]){
+    face([[sx*0.62,0,1.05],[sx*1.02,0,1.05],[sx*1.02,0.68,1.05],[sx*0.62,0.68,1.05]],'#08080a');
+    face([[sx*0.62,0.68,0.5],[sx*1.02,0.68,0.5],[sx*1.02,0.68,1.05],[sx*0.62,0.68,1.05]],'#141417');
+  }
+  // front wing
+  face([[-0.98,0.12,NOSE-0.45],[0.98,0.12,NOSE-0.45],[0.98,0.12,NOSE-0.02],[-0.98,0.12,NOSE-0.02]],'#16171b');
+  face([[-0.98,0.05,NOSE-0.02],[0.98,0.05,NOSE-0.02],[0.98,0.13,NOSE-0.02],[-0.98,0.13,NOSE-0.02]],K);
+  // nose cone (top surface), tip exactly at NOSE
+  face([[-0.22,0.5,0.5],[0.22,0.5,0.5],[0.06,0.2,NOSE],[-0.06,0.2,NOSE]],K);
+  // gold pinstripes
+  const a=P(-0.12,0.505,0.5),b=P(-0.035,0.21,NOSE-0.05),c=P(0.12,0.505,0.5),d=P(0.035,0.21,NOSE-0.05);
+  cx.strokeStyle=L;cx.lineWidth=Math.max(1.2,W*0.005);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.moveTo(c[0],c[1]);cx.lineTo(d[0],d[1]);cx.stroke();
+  // halo top bar just in view at the bottom
+  cx.strokeStyle='#0c0d10';cx.lineWidth=W*0.045;cx.lineCap='round';
+  cx.beginPath();cx.moveTo(W*0.5,H*1.02);cx.lineTo(W*0.5,H*0.93);cx.stroke();
+}
+// ---- loop -------------------------------------------------------------
+let res=null;
+function loop(now){
+  if(state!=='run'){draw();return}
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  let rem=dt;while(rem>0){const h=Math.min(1/480,rem);step(h);rem-=h;if(state!=='run')break}
+  $('spd').textContent=Math.round(v*3.6);
+  draw();
+  if(state==='run')requestAnimationFrame(loop);
+}
+function start(){reset();res=null;state='run';$('intro').classList.add('hide');$('end').classList.add('hide');$('tap').classList.remove('hide');
+  $('lim').classList.add('on');$('lim').textContent='PIT LIMITER';last=performance.now();requestAnimationFrame(loop)}
+function finish(missed){
+  state='done';$('tap').classList.add('hide');$('spd').textContent=Math.round(v*3.6);
+  const err=missed?null:-z; // + = past the line (into the crew), - = short
+  res={err:missed?99:err};
+  draw();
+  const vp=$('vp'),vd=$('vd'),vt=$('vt');
+  if(missed){vp.className='pill r';vp.textContent='MISSED THE BOX';vd.textContent='DRIVE-THROUGH';vt.textContent='You never touched the brakes. The crew is still waiting.'}
+  else{
+    const cm=Math.round(Math.abs(err)*100);
+    if(Math.abs(err)<=0.05){vp.className='pill g';vp.textContent='PERFECT STOP';vd.textContent=cm+' CM';vt.textContent='Right on the line. Your crew loves you.'}
+    else if(err<0){vp.className='pill y';vp.textContent='TOO EARLY';vd.textContent=fmt(err)+' SHORT';vt.textContent='The crew has to drag the tyres to you.'}
+    else{vp.className='pill r';vp.textContent='TOO LATE';vd.textContent=fmt(err)+' TOO FAR';vt.textContent='Into the mechanics! The front jack had to jump away.'}
+  }
+  $('sBrake').textContent=zBrake==null?'—':(zBrake.toFixed(1)+' m');
+  $('sG').textContent=peakG?peakG.toFixed(1)+' g':'—';
+  $('sT').textContent=tBrake==null?'—':((t-tBrake).toFixed(2)+' s');
+  buzz(missed||err>0.05?[60,40,60]:40);
+  setTimeout(()=>{$('end').classList.remove('hide');$('again').focus()},700);
+  try{if(parent!==window)parent.postMessage({type:'lng-pit-score',error_mm:missed?null:Math.round(err*1000),brake_m:zBrake==null?null:Math.round(zBrake*100)/100},location.origin)}catch(e){}
+}
+function fmt(e){const a=Math.abs(e);return a<1?Math.round(a*100)+' CM':a.toFixed(2)+' M'}
+function input(e){if(state==='run'){e.preventDefault();brake()}}
+$('stage').addEventListener('pointerdown',input);
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){if(state==='run'){e.preventDefault();brake()}}});
+$('go').onclick=e=>{e.stopPropagation();start()};
+$('again').onclick=e=>{e.stopPropagation();start()};
+$('lbBtn').onclick=e=>{e.stopPropagation();$('b1').classList.toggle('hide')};
+for(const b of document.querySelectorAll('.btn'))b.addEventListener('pointerdown',e=>e.stopPropagation());
+
+// ---- leaderboard (sent by the LightsNGo app) ---------------------------
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function cmTxt(mm){return (mm/10).toFixed(1)+' cm'}
+function board(b){
+  const rows=(b.rows||[]).map((r,i)=>`<li class="${r.user_id===b.me?'me':''}"><span class="r">${i+1}.</span><span class="n">${esc(r.username)}</span><span class="d">${esc(cmTxt(r.best_mm))}</span></li>`).join('');
+  const mine=b.myRank?`<div class="mine">You: #${esc(b.myRank)} of ${esc(b.total)} · best ${esc(cmTxt(b.myBest))}</div>`:'<div class="mine">Make a stop to get on the board</div>';
+  const html=`<h2>CLOSEST TO THE LINE</h2><ol>${rows||'<li><span class="n">No stops yet. Be the first!</span></li>'}</ol>${mine}`;
+  for(const id of ['b1','b2']){$(id).innerHTML=html}
+  $('b2').classList.remove('hide');
+}
+addEventListener('message',e=>{if(e.origin!==location.origin)return;const m=e.data;if(m&&m.type==='lng-pit-board')board(m)});
+reset();draw();
+try{if(parent!==window)parent.postMessage({type:'lng-pit-ready'},location.origin)}catch(e){}
+</script>
+</body></html>
