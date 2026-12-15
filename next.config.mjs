@@ -11,7 +11,7 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: "/((?!dash\\.html).*)",
+        source: "/((?!dash\\.html|pitstop\\.html|line\\.html).*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
@@ -22,15 +22,15 @@ const nextConfig = {
           },
         ],
       },
-      {
-        // The Dash mini-game is shown inside /play, so only our own pages may frame it.
-        source: "/dash.html",
+      // The mini-games are shown inside /play, so only our own pages may frame them.
+      ...["/dash.html", "/pitstop.html", "/line.html"].map((source) => ({
+        source,
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
-      },
+      })),
     ];
   },
 };
