@@ -27,9 +27,28 @@ export const TRACK_PATHS: Record<string, string> = {
   "Las Vegas": "M63.4 92.9 L65.4 91.6 L75.5 79.4 L74.6 78.3 L71.9 77.8 L67.1 81.1 L65.0 81.4 L62.9 80.6 L61.1 78.4 L60.3 38.5 L61.0 37.6 L71.4 37.8 L74.6 35.7 L76.3 29.8 L74.4 29.1 L73.9 27.8 L75.5 22.9 L72.9 22.1 L55.6 21.1 L52.4 18.6 L48.7 10.4 L47.3 8.9 L44.3 7.3 L38.8 6.1 L28.3 26.4 L25.4 37.1 L24.4 47.3 L23.6 90.8 L29.9 93.9 L57.2 93.9Z",
   "Lusail": "M12.9 33.3 L14.1 31.6 L16.5 30.8 L26.9 36.6 L30.2 36.5 L31.9 34.4 L31.9 25.2 L32.8 22.3 L46.5 7.0 L48.4 6.1 L50.6 6.3 L55.3 10.5 L55.9 13.3 L46.5 24.4 L46.1 25.9 L46.8 27.0 L48.8 27.3 L65.5 20.9 L68.5 22.3 L69.1 25.2 L63.3 33.0 L60.7 40.1 L50.6 43.1 L49.3 44.1 L49.0 46.9 L54.0 51.6 L61.7 54.5 L80.8 53.3 L84.1 56.0 L87.0 61.5 L87.1 64.2 L82.0 72.7 L79.7 73.9 L63.9 70.9 L61.0 71.8 L50.2 92.3 L48.5 93.8 L46.2 93.9 L44.2 92.6 L13.0 35.8Z",
   "Yas Marina": "M68.4 93.8 L70.1 92.4 L70.7 90.5 L69.1 87.0 L67.6 86.2 L56.2 85.1 L50.2 81.2 L48.8 74.8 L54.5 73.1 L54.8 68.3 L54.2 67.3 L51.5 66.8 L42.5 68.1 L39.4 67.8 L34.8 59.8 L35.5 57.3 L61.7 53.6 L63.2 52.2 L60.8 41.6 L59.6 40.3 L53.4 37.7 L51.1 34.4 L52.7 22.4 L50.8 7.6 L49.7 6.2 L48.5 6.1 L46.5 9.7 L29.3 63.4 L29.6 64.0 L32.5 63.7 L34.9 70.9 L36.9 74.1 L50.7 85.8 L55.9 89.1 L64.9 93.3Z",
+  "Portimão": "M33.4 6.3 L35.2 6.1 L44.9 8.4 L45.6 9.4 L44.9 11.1 L38.6 15.0 L37.4 17.7 L48.6 57.8 L50.0 58.4 L51.2 57.2 L52.6 42.9 L51.8 38.6 L45.5 25.8 L46.9 22.2 L51.0 17.3 L52.3 17.0 L54.6 18.5 L57.8 40.7 L59.1 44.0 L61.8 46.3 L72.7 51.9 L75.7 56.9 L75.6 58.8 L74.6 60.0 L63.0 63.5 L59.1 67.7 L57.3 78.8 L58.7 81.0 L61.1 80.7 L69.4 71.4 L71.9 71.5 L73.1 72.5 L74.6 76.2 L73.8 79.4 L65.1 90.2 L59.2 93.7 L55.5 94.0 L52.2 93.3 L48.9 91.6 L45.3 87.3 L24.2 14.2 L25.2 12.1Z",
+  "Istanbul Park": "M10.5 88.1 L11.8 88.6 L50.6 80.8 L52.2 79.3 L50.6 73.0 L51.0 69.5 L54.2 65.4 L63.7 61.0 L69.1 59.9 L77.2 60.2 L79.7 59.4 L80.9 58.2 L81.8 55.3 L81.4 49.9 L82.0 49.3 L89.8 49.3 L90.6 47.8 L89.8 43.8 L88.5 42.3 L64.9 30.0 L64.5 28.0 L67.2 25.3 L70.2 24.9 L87.6 28.3 L92.0 25.9 L94.0 20.8 L93.6 18.8 L90.4 14.2 L87.0 11.5 L83.2 11.6 L53.6 20.9 L53.1 22.6 L54.8 25.6 L54.8 27.2 L45.9 54.9 L43.0 58.0 L6.8 77.6 L6.0 79.3 L6.9 81.1 L10.1 81.2 L11.1 82.0Z",
 };
 
 export function trackPath(name: string): string | null {
   const key = Object.keys(TRACK_PATHS).find((k) => k.toLowerCase() === name.trim().toLowerCase());
   return key ? TRACK_PATHS[key] : null;
+}
+
+// Race weekend slug (e.g. "monaco-2027") → which outline to show.
+const RACE_TRACK: Record<string, string> = {
+  australia: "Albert Park", china: "Shanghai", japan: "Suzuka", bahrain: "Bahrain",
+  "saudi-arabia": "Jeddah", miami: "Miami", "emilia-romagna": "Imola", imola: "Imola",
+  monaco: "Monaco", spain: "Madrid", barcelona: "Barcelona", canada: "Montreal",
+  austria: "Red Bull Ring", britain: "Silverstone", belgium: "Spa-Francorchamps",
+  hungary: "Hungaroring", netherlands: "Zandvoort", italy: "Monza", azerbaijan: "Baku",
+  singapore: "Marina Bay", usa: "COTA", mexico: "Mexico City", brazil: "Interlagos",
+  "las-vegas": "Las Vegas", qatar: "Lusail", "abu-dhabi": "Yas Marina",
+  portugal: "Portimão", turkey: "Istanbul Park",
+};
+
+export function trackForRace(slug: string): string {
+  const base = slug.replace(/-\d{4}$/, "");
+  return RACE_TRACK[base] ?? "";
 }

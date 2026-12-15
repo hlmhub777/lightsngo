@@ -1,4 +1,6 @@
 import Link from "next/link";
+import TrackIcon from "@/components/TrackIcon";
+import { trackForRace } from "@/lib/trackShapes";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import GuideBrowser from "@/components/GuideBrowser";
@@ -88,8 +90,12 @@ export default async function RaceHubPage({
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
-      <div className="flex items-start justify-between">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+        <span className="mt-1 flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-asphalt-800 text-flag-amber">
+          <TrackIcon name={trackForRace(race.slug)} size={46} />
+        </span>
+        <div className="min-w-0">
           <p className="font-mono text-xs uppercase tracking-widest text-flag-amber">
             {race.season_year} season
           </p>
@@ -105,6 +111,7 @@ export default async function RaceHubPage({
                 year: "numeric",
               })}`}
           </p>
+        </div>
         </div>
         {user ? (
           <Link
