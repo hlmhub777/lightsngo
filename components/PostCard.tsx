@@ -22,9 +22,11 @@ type Post = {
 export default function PostCard({
   post,
   currentUserId,
+  officialLabel = null,
 }: {
   post: Post;
   currentUserId: string;
+  officialLabel?: string | null;
 }) {
   const supabase = createClient();
   const router = useRouter();
@@ -98,6 +100,11 @@ export default function PostCard({
             </Link>
           ) : (
             <p className="text-sm font-medium text-paper">Deleted user</p>
+          )}
+          {officialLabel && (
+            <span className="ml-1.5 rounded-sm bg-flag-amber/15 px-1.5 py-0.5 align-middle font-mono text-[10px] uppercase tracking-wider text-flag-amber">
+              ✓ {officialLabel}
+            </span>
           )}
           <p className="text-xs text-paper/50">
             {new Date(post.created_at).toLocaleString()}

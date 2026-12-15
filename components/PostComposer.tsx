@@ -9,7 +9,7 @@ const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quickt
 
 type RaceOption = { id: string; name: string; season_year: number };
 
-export default function PostComposer({ userId }: { userId: string }) {
+export default function PostComposer({ userId, mood = "paddock" }: { userId: string; mood?: "paddock" | "games" }) {
   const supabase = createClient();
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -87,6 +87,7 @@ export default function PostComposer({ userId }: { userId: string }) {
       image_url,
       video_url,
       race_event_id: raceId || null,
+      mood,
     });
     setPosting(false);
     if (!insertError) {
@@ -105,7 +106,11 @@ export default function PostComposer({ userId }: { userId: string }) {
       <textarea
         value={content}
         onChange={(e) => setContent(e.target.value)}
-        placeholder="What's happening in the paddock?"
+        placeholder={
+          mood === "games"
+            ? "New record? Perfect pit stop? Monaco win? Share it…"
+            : "Which race? Where did you sit or stay? Your best moment of the weekend…"
+        }
         rows={3}
         className="w-full resize-none bg-transparent text-paper placeholder:text-paper/40 outline-none"
       />
