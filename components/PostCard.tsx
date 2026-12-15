@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 import LikeButton from "@/components/LikeButton";
 import CommentSection from "@/components/CommentSection";
 import ReportButton from "@/components/ReportButton";
+import GameIcon from "@/components/GameIcon";
+import { gameByKey } from "@/lib/games";
 
 type Post = {
   id: string;
@@ -17,6 +19,7 @@ type Post = {
   author_id: string;
   author: { username: string; avatar_url: string | null } | null;
   race_event: { slug: string; name: string; city: string } | null;
+  game?: string | null;
 };
 
 export default function PostCard({
@@ -110,6 +113,15 @@ export default function PostCard({
             {new Date(post.created_at).toLocaleString()}
           </p>
         </div>
+        {gameByKey(post.game) && (
+          <Link
+            href={gameByKey(post.game)!.href}
+            className="inline-flex items-center gap-1.5 rounded-sm border border-asphalt-600 py-0.5 pl-0.5 pr-2 font-mono text-[11px] text-flag-amber hover:border-flag-amber"
+          >
+            <GameIcon game={gameByKey(post.game)!.key} size={20} />
+            {gameByKey(post.game)!.name}
+          </Link>
+        )}
         {post.race_event && (
           <Link
             href={`/races/${post.race_event.slug}`}
