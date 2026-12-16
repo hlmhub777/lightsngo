@@ -216,6 +216,10 @@ for(const b of document.querySelectorAll('.btn'))b.addEventListener('pointerdown
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function cmTxt(mm){return (mm/10).toFixed(1)+' cm'}
 function board(b){
+  if(b.guest){
+    const html=`<h2>SAVE YOUR STOP</h2><div class="mine" style="margin:4px 0 10px">Create a free LightsNGo account to put your stop on the leaderboard and earn Super Licence points. Your best stop is kept until you sign up.</div><a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin:0 auto" href="${esc(b.signup||'/signup')}" target="_top">CREATE FREE ACCOUNT</a>`;
+    for(const id of['b1','b2'])$(id).innerHTML=html;$('b2').classList.remove('hide');return;
+  }
   const rows=(b.rows||[]).map((r,i)=>`<li class="${r.user_id===b.me?'me':''}"><span class="r">${i+1}.</span><span class="n">${esc(r.username)}</span><span class="d">${esc(cmTxt(r.best_mm))}</span></li>`).join('');
   const mine=b.myRank?`<div class="mine">You: #${esc(b.myRank)} of ${esc(b.total)} · best ${esc(cmTxt(b.myBest))}</div>`:'<div class="mine">Make a stop to get on the board</div>';
   const html=`<h2>CLOSEST TO THE LINE</h2><ol>${rows||'<li><span class="n">No stops yet. Be the first!</span></li>'}</ol>${mine}`;

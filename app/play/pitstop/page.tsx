@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import PitStopGame from "@/components/PitStopGame";
 
@@ -14,11 +13,10 @@ export default async function PitStopPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login?next=/play/pitstop");
-
+  // Open to everyone: guests can play; saving a score needs an account.
   return (
     <div className="mx-auto w-full max-w-md">
-      <PitStopGame userId={user.id} />
+      <PitStopGame userId={user?.id ?? null} />
     </div>
   );
 }

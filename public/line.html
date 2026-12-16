@@ -324,6 +324,10 @@ $('lbBtn').onclick=()=>$('b1').classList.toggle('hide');
 // ===== LEADERBOARD (sent by the LightsNGo app) =====
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function board(b){
+  if(b.guest){
+    const html=`<h2>SAVE YOUR LAP</h2><div class="mine" style="margin:4px 0 10px">Create a free LightsNGo account to put your lap on the leaderboard and earn Super Licence points. Your best lap is kept until you sign up.</div><a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin:0 auto" href="${esc(b.signup||'/signup')}" target="_top">CREATE FREE ACCOUNT</a>`;
+    for(const id of['b1','b2'])$(id).innerHTML=html;$('b2').classList.remove('hide');return;
+  }
   const rows=(b.rows||[]).map((r,i)=>`<li class="${r.user_id===b.me?'me':''}"><span class="rk">${i+1}.</span><span class="n">${esc(r.username)}</span><span class="d">${esc(fmtT(r.best_ms/1000))}</span></li>`).join('');
   const mine=b.myRank?`<div class="mine">You: #${esc(b.myRank)} of ${esc(b.total)} · best ${esc(fmtT(b.myBest/1000))}</div>`:'<div class="mine">Finish a lap to get on the board</div>';
   const html=`<h2>MONACO · FASTEST LAP</h2><ol>${rows||'<li><span class="n">No laps yet. Be the first!</span></li>'}</ol>${mine}`;
