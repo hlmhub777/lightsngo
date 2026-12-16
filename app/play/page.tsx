@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import GameIcon from "@/components/GameIcon";
 
@@ -44,17 +43,19 @@ export default async function PlayPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/play");
+  // Open to everyone. Dash still needs an account; the others can be played as a guest.
 
   return (
     <div className="mx-auto w-full max-w-md px-4 pb-16 pt-8">
       <h1 className="font-display text-3xl font-700 text-paper">Play</h1>
-      <p className="mt-1 text-sm text-paper/60">Four F1 games. Every score goes on the all-time leaderboard.</p>
+      <p className="mt-1 text-sm text-paper/60">
+        Four F1 games. {user ? "Every score goes on the all-time leaderboard." : "Play free, no account needed. Sign up to save your scores."}
+      </p>
       <div className="mt-5 space-y-3">
         {GAMES.map((g) => (
           <Link
             key={g.href}
-            href={g.href}
+            href={!user && g.href === "/play/dash" ? "/login?next=/play/dash" : g.href}
             className="flex items-center gap-4 rounded-md border border-asphalt-700 bg-asphalt-900 p-3 pr-4 transition hover:border-flag-red active:scale-[0.99]"
           >
             <GameIcon game={g.icon} size={72} />

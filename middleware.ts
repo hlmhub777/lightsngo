@@ -45,8 +45,9 @@ export async function middleware(request: NextRequest) {
     return redirectResponse;
   }
 
-  // The mini-games are for members only (they are normally opened through /play).
-  if (!user && ["/dash.html", "/pitstop.html", "/line.html"].includes(request.nextUrl.pathname)) {
+  // Dash is for members only (it is normally opened through /play).
+  // Pit Stop and Racing Line are open to guests; saving a score needs an account.
+  if (!user && request.nextUrl.pathname === "/dash.html") {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

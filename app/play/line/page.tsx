@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import RacingLineGame from "@/components/RacingLineGame";
 
@@ -14,11 +13,10 @@ export default async function RacingLinePage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login?next=/play/line");
-
+  // Open to everyone: guests can play; saving a score needs an account.
   return (
     <div className="mx-auto w-full max-w-md">
-      <RacingLineGame userId={user.id} />
+      <RacingLineGame userId={user?.id ?? null} />
     </div>
   );
 }

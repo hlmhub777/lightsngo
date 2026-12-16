@@ -5,13 +5,21 @@ import { createClient } from "@/lib/supabase/client";
 
 // Hosts the Pit Stop mini-game (public/pitstop.html), saves every stop
 // to pitstop_scores and sends the all-time leaderboard back into the game.
-export default function PitStopGame({ userId }: { userId: string }) {
+const PENDING = "lng-pending-pitstop";
+
+export default function PitStopGame({ userId }: { userId: string | null }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const supabase = useRef(createClient()).current;
 
   const sendBoard = useCallback(async () => {
     const win = frame.current?.contentWindow;
     if (!win) return;
+
+    // Guests can play but can't see or join the leaderboard: invite them to sign up.
+    if (!userId) {
+      win.postMessage({ type: "lng-pit-board", guest: true, signup: "/signup?next=/play/pitstop" }, window.location.origin);
+      return;
+    }
 
     const [{ data: rows }, { data: mine }, { count: total }] = await Promise.all([
       supabase
@@ -45,6 +53,21 @@ export default function PitStopGame({ userId }: { userId: string }) {
     );
   }, [supabase, userId]);
 
+  // A stop made before signing up is saved as soon as the player has an account.
+  useEffect(() => {
+    if (!userId) return;
+    let pending: { error_mm: number; brake_m: number | null } | null = null;
+    try {
+      pending = JSON.parse(localStorage.getItem(PENDING) || "null");
+    } catch {}
+    if (!pending || typeof pending.error_mm !== "number") return;
+    localStorage.removeItem(PENDING);
+    supabase
+      .from("pitstop_scores")
+      .insert({ user_id: userId, error_mm: Math.round(pending.error_mm), brake_m: pending.brake_m })
+      .then(() => sendBoard());
+  }, [userId, supabase, sendBoard]);
+
   useEffect(() => {
     async function onMessage(e: MessageEvent) {
       if (e.origin !== window.location.origin) return;
@@ -58,6 +81,17 @@ export default function PitStopGame({ userId }: { userId: string }) {
         const error_mm = Math.max(-100000, Math.min(100000, Math.round(Number(m.error_mm) || 0)));
         const brake_m =
           m.brake_m == null ? null : Math.max(-10, Math.min(200, Math.round(Number(m.brake_m) * 100) / 100));
+        if (!userId) {
+          // Keep the guest's best stop; it is saved to their account once they sign up.
+          try {
+            const prev = JSON.parse(localStorage.getItem(PENDING) || "null");
+            if (!prev || Math.abs(error_mm) < Math.abs(prev.error_mm)) {
+              localStorage.setItem(PENDING, JSON.stringify({ error_mm, brake_m }));
+            }
+          } catch {}
+          sendBoard();
+          return;
+        }
         await supabase.from("pitstop_scores").insert({ user_id: userId, error_mm, brake_m });
         sendBoard();
       }
@@ -69,7 +103,7 @@ export default function PitStopGame({ userId }: { userId: string }) {
   return (
     <iframe
       ref={frame}
-      src="/pitstop.html?v=2"
+      src="/pitstop.html?v=3"
       title="LightsNGo Pit Stop"
       className="block h-[calc(100dvh-57px)] w-full border-0"
     />
