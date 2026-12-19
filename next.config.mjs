@@ -23,7 +23,7 @@ const nextConfig = {
         ],
       },
       // The mini-games are shown inside /play, so only our own pages may frame them.
-      ...["/dash.html", "/pitstop.html", "/line.html"].map((source) => ({
+      ...["/dash.html", "/pitstop.html", "/line.html", "/gearshift.html"].map((source) => ({
         source,
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
