@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LightsNGo Gear Shift</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: seven shifts, every millisecond counts
+   IDEA: you hold the steering wheel; the shift lights fill up; tap the moment all 15 are lit
+   COLOUR and TYPE: asphalt black, LightsNGo red #E10600, gold #D4AF37; Anton + Inter */
+:root{color-scheme:dark;--bg:#0b0c0f;--ink:#f4f4f4;--red:#E10600;--gold:#D4AF37;--green:#28d25a;--blue:#2f7bff;--yel:#ffc800}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#stage{position:relative;height:100dvh;max-width:min(100vw,calc(100dvh*0.5625));margin:0 auto;overflow:hidden;background:radial-gradient(circle at 50% 45%,#1b1e24,#0b0c0f 70%);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font:22px Anton,Impact,sans-serif;letter-spacing:.5px;pointer-events:none}
+.hud b{color:var(--gold);font-weight:400}
+.wheel{position:relative;width:88%;aspect-ratio:1.45;border-radius:22% / 30%;background:linear-gradient(#1a1b1f,#0e0f12);border:3px solid var(--gold);box-shadow:0 18px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.wheel:before,.wheel:after{content:"";position:absolute;top:14%;bottom:-6%;width:17%;background:#16171a;border:2px solid #4b3f22;border-radius:40px;z-index:-1}
+.wheel:before{left:-11%}.wheel:after{right:-11%}
+.lights{display:flex;gap:2.2%;width:86%;justify-content:center;margin-bottom:5%}
+.lights i{flex:1;aspect-ratio:1;border-radius:50%;background:#262626;transition:background .03s}
+.lights i.g{background:var(--green);box-shadow:0 0 10px var(--green)}
+.lights i.r{background:var(--red);box-shadow:0 0 10px var(--red)}
+.lights i.b{background:var(--blue);box-shadow:0 0 10px var(--blue)}
+.lights i.y{background:var(--gold);box-shadow:0 0 12px var(--gold)}
+.screen{width:64%;aspect-ratio:1.7;background:#040405;border:2px solid #5a4a24;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gear{font:400 clamp(60px,22vw,110px)/1 Anton,Impact,sans-serif}
+.gear.gold{color:var(--gold)}.gear.red{color:var(--red)}
+.rpm{font:700 clamp(12px,3.6vw,16px) Inter,sans-serif;color:#aaa;letter-spacing:.5px;min-height:1.4em}
+.rpm.gold{color:var(--gold)}.rpm.red{color:var(--red)}.rpm.yel{color:var(--yel)}.rpm.green{color:var(--green)}
+.strip{display:flex;gap:6px;margin-top:22px;min-height:30px}
+.strip span{font:400 13px Anton,Impact,sans-serif;letter-spacing:.5px;padding:5px 8px;border-radius:6px;background:#22252b;color:#9aa0aa}
+.strip span.p{background:var(--gold);color:#000}.strip span.g{background:var(--green);color:#000}.strip span.e{background:var(--yel);color:#000}.strip span.l{background:var(--red);color:#fff}
+.tap{position:absolute;left:0;right:0;bottom:6%;text-align:center;font:400 22px Anton,Impact,sans-serif;letter-spacing:2px;color:#fff;pointer-events:none;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,rgba(20,22,28,.86),rgba(5,6,8,.96));overflow:auto}
+.card h1{font:400 clamp(40px,12vw,58px)/1 Anton,Impact,sans-serif;margin:0 0 6px}
+.card h1 span{color:var(--gold)}
+.card p{margin:6px 0;max-width:30ch;color:#cfd2d8}
+.btn{margin-top:18px;min-height:52px;padding:0 34px;border:0;border-radius:999px;background:var(--red);color:#fff;font:400 22px Anton,Impact,sans-serif;letter-spacing:1px;cursor:pointer;box-shadow:0 6px 24px rgba(225,6,0,.45)}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn.ghost{background:transparent;border:2px solid var(--gold);color:var(--gold);box-shadow:none;margin-top:12px}
+.hide{display:none!important}
+.pill{display:inline-block;margin:10px 0 4px;padding:8px 26px;border-radius:999px;font:400 clamp(26px,8vw,36px)/1.1 Anton,Impact,sans-serif;letter-spacing:.5px}
+.pill.p{background:var(--gold);color:#000}.pill.g{background:var(--green);color:#000}.pill.y{background:var(--yel);color:#000}.pill.r{background:var(--red);color:#fff}
+.big{font:400 clamp(44px,14vw,64px)/1 Anton,Impact,sans-serif;margin:6px 0 2px}
+.board{width:100%;max-width:320px;margin-top:14px;text-align:left;font-size:14px}
+.board h2{font:400 18px Anton,Impact,sans-serif;letter-spacing:1px;margin:0 0 6px;color:var(--gold);text-align:center}
+.board ol{list-style:none;margin:0;padding:0}
+.board li{display:flex;gap:8px;padding:5px 8px;border-radius:6px}
+.board li:nth-child(odd){background:rgba(255,255,255,.05)}
+.board li.me{background:rgba(212,175,55,.18)}
+.board .r{width:2.2em;color:#9aa0aa}.board .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board .d{font-variant-numeric:tabular-nums}
+.board .mine{margin-top:6px;text-align:center;color:#cfd2d8}
+.small{font-size:13px;color:#9aa0aa}
+.snd{position:absolute;bottom:12px;right:12px;background:none;border:0;color:#9aa0aa;font-size:20px;cursor:pointer;z-index:5}
+@media (prefers-reduced-motion:reduce){.tap{animation:none}}
+</style></head><body>
+<div id="stage">
+  <div class="hud"><div>GEAR <b id="hg">1</b>/8</div><div><b id="ht">0</b> MS</div></div>
+  <div class="wheel">
+    <div class="lights" id="lights"></div>
+    <div class="screen"><div class="gear" id="gear">N</div><div class="rpm" id="rpm">READY</div></div>
+  </div>
+  <div class="strip" id="strip"></div>
+  <div class="tap hide" id="tap">TAP TO SHIFT</div>
+  <button class="snd" id="snd" aria-label="Sound on or off">🔊</button>
+
+  <div class="card" id="intro">
+    <h1>GEAR<span>SHIFT</span></h1>
+    <p>The shift lights fill up: green, red, blue.</p>
+    <p><b>Tap the moment all 15 are lit.</b> Seven shifts, 1st to 8th. Every gear is faster.</p>
+    <p class="small">Score = total milliseconds off. Lower is better. Wait too long and you hit the limiter (+500 ms).</p>
+    <button class="btn" id="go">START ENGINE</button>
+    <button class="btn ghost" id="lbBtn">🏆 LEADERBOARD</button>
+    <div class="board hide" id="b1"></div>
+  </div>
+
+  <div class="card hide" id="end">
+    <div class="pill" id="vp"></div>
+    <div class="big" id="vd"></div>
+    <p id="vt"></p>
+    <div class="strip" id="strip2"></div>
+    <button class="btn" id="again">TRY AGAIN</button>
+    <div class="board hide" id="b2"></div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const L=[];for(let i=0;i<15;i++){const e=document.createElement('i');$('lights').appendChild(e);L.push(e)}
+const cls=i=>i<5?'g':i<10?'r':'b';
+const SHIFTS=7, LIMIT=0.40, PENALTY=500;
+const fillTime=k=>1.55*Math.pow(0.84,k); // seconds for gear k (0-based) to fill
+let state='intro',gear=0,t0=0,T=0,errs=[],raf=0,pauseUntil=0;
+
+// ---- engine sound (made here, no files) ----
+let ac=null,osc=null,osc2=null,gn=null,soundOn=true;
+function audioStart(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();gn=ac.createGain();gn.gain.value=0;
+  const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=2200;gn.connect(f);f.connect(ac.destination);
+  osc=ac.createOscillator();osc.type='sawtooth';osc2=ac.createOscillator();osc2.type='square';osc2.detune.value=7;
+  const g2=ac.createGain();g2.gain.value=.35;osc.connect(gn);osc2.connect(g2);g2.connect(gn);osc.start();osc2.start()}ac.resume()}catch(e){}}
+function engine(rpm,vol){if(!ac)return;const f=rpm/60*3/2;const n=ac.currentTime;osc.frequency.setTargetAtTime(f,n,.015);osc2.frequency.setTargetAtTime(f/2,n,.015);gn.gain.setTargetAtTime(soundOn?vol:0,n,.02)}
+function clunk(){if(!ac||!soundOn)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(110,n);o.frequency.exponentialRampToValueAtTime(40,n+.1);
+  g.gain.setValueAtTime(.5,n);g.gain.exponentialRampToValueAtTime(.001,n+.14);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+.15)}
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+
+function setLights(n,mode){L.forEach((e,i)=>{e.className=mode==='perfect'?'y':mode==='limit'?((Math.floor(performance.now()/90)%2)?'b':''):(i<n?cls(i):'')})}
+function verdict(ms){const a=Math.abs(ms);if(a<=20)return['p','PERFECT'];if(a<=60)return['g','GOOD'];return ms<0?['e','EARLY']:['l','LATE']}
+function strip(el,list){el.innerHTML=list.map((ms,i)=>{const [c]=verdict(ms);return `<span class="${c}" title="${i+1}→${i+2}">${ms>0?'+':''}${ms}</span>`}).join('')}
+function total(){return errs.reduce((s,x)=>s+Math.abs(x),0)}
+
+function startGear(now){t0=now;T=fillTime(gear);$('gear').textContent=gear+1;$('gear').className='gear';$('hg').textContent=gear+1;$('rpm').className='rpm';$('tap').classList.remove('hide')}
+function loop(now){
+  if(state!=='run')return;
+  if(now<pauseUntil){raf=requestAnimationFrame(loop);return}
+  if(pauseUntil&&now>=pauseUntil){pauseUntil=0;if(gear>=SHIFTS){finish();return}startGear(now)}
+  const t=(now-t0)/1000;
+  if(t<T){setLights(Math.min(14,Math.floor(t/T*15)));const rpm=Math.round(6000+t/T*6500);
+    $('rpm').textContent=rpm.toLocaleString('en')+' RPM';engine(rpm,.12)}
+  else if(t<T+LIMIT){setLights(15,t<T+0.1?'':'limit');$('rpm').textContent='LIMITER';$('rpm').className='rpm red';$('gear').className='gear red';engine(12600+(Math.floor(now/40)%2)*500,.10)}
+  else{shift(PENALTY,now);}
+  raf=requestAnimationFrame(loop);
+}
+function shift(ms,now){
+  errs.push(ms);const [c,word]=verdict(ms);
+  if(c==='p')setLights(15,'perfect');
+  $('rpm').textContent=word+(c==='p'?' ✓':' '+(ms>0?'+':'')+ms+' ms');$('rpm').className='rpm '+({p:'gold',g:'green',e:'yel',l:'red'})[c];
+  $('gear').className='gear'+(c==='p'?' gold':'');$('ht').textContent=total();strip($('strip'),errs);
+  clunk();buzz(c==='p'?20:[30,30,30]);engine(7500,.08);
+  gear++;$('tap').classList.add('hide');pauseUntil=now+650;
+}
+function tap(e){
+  if(state!=='run'||pauseUntil)return;e.preventDefault();
+  const now=(e.timeStamp&&e.timeStamp>0&&Math.abs(e.timeStamp-performance.now())<1000)?e.timeStamp:performance.now();
+  const ms=Math.round((now-t0)/1000*1000-T*1000);
+  shift(Math.max(-Math.round(T*1000),ms),now);
+}
+function start(){audioStart();state='run';gear=0;errs=[];pauseUntil=0;$('ht').textContent='0';strip($('strip'),[]);
+  $('intro').classList.add('hide');$('end').classList.add('hide');
+  // a short idle, then gear 1
+  $('gear').textContent='1';$('rpm').textContent='4,000 RPM';setLights(0);engine(4000,.08);
+  pauseUntil=performance.now()+900;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function finish(){
+  state='done';engine(2500,0);$('tap').classList.add('hide');
+  const tot=total(),perfect=errs.filter(x=>Math.abs(x)<=20).length,best=Math.min(...errs.map(Math.abs));
+  const vp=$('vp');
+  if(tot<=120){vp.className='pill p';vp.textContent='CHAMPION SHIFTS'}
+  else if(tot<=300){vp.className='pill g';vp.textContent='RACE READY'}
+  else if(tot<=700){vp.className='pill y';vp.textContent='ROOKIE'}
+  else{vp.className='pill r';vp.textContent='STALLED IT'}
+  $('vd').textContent=tot+' MS';
+  $('vt').textContent=`${perfect} perfect shift${perfect===1?'':'s'} out of 7 · best ${best} ms`;
+  strip($('strip2'),errs);
+  setTimeout(()=>{$('end').classList.remove('hide');$('again').focus()},500);
+  try{if(parent!==window)parent.postMessage({type:'lng-gear-score',total_ms:tot,perfect,best_ms:best},location.origin)}catch(e){}
+}
+$('stage').addEventListener('pointerdown',tap);
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){if(state==='run'){tap(e)}}});
+$('go').onclick=e=>{e.stopPropagation();start()};
+$('again').onclick=e=>{e.stopPropagation();start()};
+$('lbBtn').onclick=e=>{e.stopPropagation();$('b1').classList.toggle('hide')};
+$('snd').onclick=e=>{e.stopPropagation();soundOn=!soundOn;$('snd').textContent=soundOn?'🔊':'🔇';if(gn&&!soundOn)gn.gain.value=0};
+for(const b of document.querySelectorAll('.btn,.snd'))b.addEventListener('pointerdown',e=>e.stopPropagation());
+
+// ---- leaderboard (sent by the LightsNGo app) ----
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function board(b){
+  if(b.guest){
+    const html=`<h2>SAVE YOUR SCORE</h2><div class="mine" style="margin:4px 0 10px">Create a free LightsNGo account to put your shifts on the leaderboard. Your best run is kept until you sign up.</div><a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin:0 auto" href="${esc(b.signup||'/signup')}" target="_top">CREATE FREE ACCOUNT</a>`;
+    for(const id of['b1','b2'])$(id).innerHTML=html;$('b2').classList.remove('hide');return;
+  }
+  const rows=(b.rows||[]).map((r,i)=>`<li class="${r.user_id===b.me?'me':''}"><span class="r">${i+1}.</span><span class="n">${esc(r.username)}</span><span class="d">${esc(r.best_ms)} ms</span></li>`).join('');
+  const mine=b.myRank?`<div class="mine">You: #${esc(b.myRank)} of ${esc(b.total)} · best ${esc(b.myBest)} ms</div>`:'<div class="mine">Finish a run to get on the board</div>';
+  const html=`<h2>FASTEST HANDS</h2><ol>${rows||'<li><span class="n">No runs yet. Be the first!</span></li>'}</ol>${mine}`;
+  for(const id of['b1','b2'])$(id).innerHTML=html;
+  $('b2').classList.remove('hide');
+}
+addEventListener('message',e=>{if(e.origin!==location.origin)return;const m=e.data;if(m&&m.type==='lng-gear-board')board(m)});
+setLights(0);
+try{if(parent!==window)parent.postMessage({type:'lng-gear-ready'},location.origin)}catch(e){}
+</script>
+</body></html>

@@ -54,15 +54,16 @@ export default async function FeedPage({ searchParams }: { searchParams: { tab?:
       </div>
 
       {mood === "games" && (
-        <div className="mt-4 grid grid-cols-4 gap-2">
+        <div className="mt-4 grid grid-cols-5 gap-2">
           {([
             ["/reflex", "reflex", "Reflex"],
             ["/play/dash", "dash", "Dash"],
             ["/play/pitstop", "pitstop", "Pit Stop"],
             ["/play/line", "line", "Racing Line"],
+            ["/play/gearshift", "gearshift", "Gear Shift"],
           ] as const).map(([href, icon, name]) => (
             <Link key={href} href={href} className="flex flex-col items-center gap-1 text-center text-[11px] text-paper/70 hover:text-paper">
-              <GameIcon game={icon} size={56} />
+              <GameIcon game={icon} size={52} />
               {name}
             </Link>
           ))}

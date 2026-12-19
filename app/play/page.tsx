@@ -4,7 +4,7 @@ import GameIcon from "@/components/GameIcon";
 
 export const metadata = {
   title: "Play — LightsNGo games",
-  description: "Four F1 games for LightsNGo fans: the Reflex test, Dash, Pit Stop and Racing Line. Every score goes on the all-time leaderboard.",
+  description: "Five F1 games for LightsNGo fans: the Reflex test, Dash, Pit Stop, Racing Line and Gear Shift. Every score goes on the all-time leaderboard.",
 };
 
 const GAMES = [
@@ -36,6 +36,13 @@ const GAMES = [
     line: "One lap of Monaco from the back of the grid. A better line carries more speed: pass them all.",
     tag: "Monaco",
   },
+  {
+    href: "/play/gearshift",
+    icon: "gearshift" as const,
+    name: "Gear Shift",
+    line: "The shift lights fill up. Tap the moment all 15 are lit. Seven shifts, every gear faster.",
+    tag: "New",
+  },
 ];
 
 export default async function PlayPage() {
@@ -49,7 +56,7 @@ export default async function PlayPage() {
     <div className="mx-auto w-full max-w-md px-4 pb-16 pt-8">
       <h1 className="font-display text-3xl font-700 text-paper">Play</h1>
       <p className="mt-1 text-sm text-paper/60">
-        Four F1 games. {user ? "Every score goes on the all-time leaderboard." : "Play free, no account needed. Sign up to save your scores."}
+        Five F1 games. {user ? "Every score goes on the all-time leaderboard." : "Play free, no account needed. Sign up to save your scores."}
       </p>
       <div className="mt-5 space-y-3">
         {GAMES.map((g) => (
