@@ -1,5 +1,5 @@
 // One logo per LightsNGo game: asphalt tile, our red, our gold.
-type Game = "reflex" | "dash" | "pitstop" | "line";
+type Game = "reflex" | "dash" | "pitstop" | "line" | "gearshift";
 
 export default function GameIcon({ game, size = 64 }: { game: Game; size?: number }) {
   return (
@@ -54,6 +54,18 @@ export default function GameIcon({ game, size = 64 }: { game: Game; size?: numbe
           <path d="M6 54C6 40 10 22 22 18S48 8 58 8" fill="none" stroke="#D4AF37" strokeWidth="2.5" strokeDasharray="4 3" />
           <circle cx="17" cy="21" r="3" fill="#E10600" />
           <path d="M2 30h4M2 34h4M2 38h4" stroke="#E10600" strokeWidth="2" />
+        </g>
+      )}
+      {game === "gearshift" && (
+        <g>
+          {/* shift lights: green, red, blue, all lit = shift */}
+          <rect x="6" y="16" width="52" height="14" rx="7" fill="#0A0B0D" stroke="#D4AF37" strokeWidth="1" />
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+            <circle key={i} cx={11 + i * 5.25} cy="23" r="2.1" fill={i < 3 ? "#28D25A" : i < 6 ? "#E10600" : "#2F7BFF"} />
+          ))}
+          <text x="32" y="52" textAnchor="middle" fontFamily="Anton, Impact, sans-serif" fontSize="20" fill="#D4AF37">
+            7
+          </text>
         </g>
       )}
     </svg>
