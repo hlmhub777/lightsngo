@@ -29,6 +29,14 @@ export async function GET(request: Request) {
   const supabase = createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
+  // Sign-up confirmation opened in a different browser than the one used to
+  // sign up: the email IS confirmed, only the automatic login can't finish here.
+  if ((error || !data.user) && searchParams.get("confirmed") === "1") {
+    return NextResponse.redirect(
+      `${origin}/login?confirmed=1&next=${encodeURIComponent(safeNext)}`
+    );
+  }
+
   if (error || !data.user) {
     return NextResponse.redirect(
       `${origin}/login?error=${encodeURIComponent(error?.code ?? error?.message ?? "otp_expired")}`

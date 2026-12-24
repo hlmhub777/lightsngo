@@ -36,6 +36,15 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Confirmation links from older emails land on "/" with a one-time code:
+  // finish the login instead of just showing the home page.
+  if (!user && request.nextUrl.pathname === "/" && request.nextUrl.searchParams.has("code")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    url.searchParams.set("confirmed", "1");
+    return NextResponse.redirect(url);
+  }
+
   // Signed-in users opening "/" go straight to the feed, without rendering the home page first.
   if (user && request.nextUrl.pathname === "/") {
     const url = request.nextUrl.clone();

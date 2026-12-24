@@ -9,6 +9,7 @@ import Captcha, { type CaptchaHandle } from "@/components/Captcha";
 import PasswordInput from "@/components/PasswordInput";
 import GoogleButton from "@/components/GoogleButton";
 import { friendlyAuthError } from "@/lib/authErrors";
+import { confirmRedirectUrl } from "@/lib/confirmRedirect";
 
 const CAPTCHA_ENABLED = !!process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
 
@@ -34,7 +35,29 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [checkEmail, setCheckEmail] = useState(false);
+  const [resendInfo, setResendInfo] = useState<string | null>(null);
   const captchaRef = useRef<CaptchaHandle>(null);
+
+  async function resendConfirmation() {
+    setError(null);
+    setResendInfo(null);
+    if (CAPTCHA_ENABLED && !captchaToken) {
+      setError("Tick the verification check first, then tap resend.");
+      return;
+    }
+    const { error: resendError } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: {
+        emailRedirectTo: confirmRedirectUrl(),
+        captchaToken: captchaToken ?? undefined,
+      },
+    });
+    setCaptchaToken(null);
+    captchaRef.current?.reset();
+    if (resendError) setError(friendlyAuthError(resendError));
+    else setResendInfo("Sent! Check your inbox and spam folder.");
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -70,6 +93,7 @@ export default function SignupPage() {
           age_confirmed_18: true,
           terms_accepted: true,
         },
+        emailRedirectTo: confirmRedirectUrl(),
         captchaToken: captchaToken ?? undefined,
       },
     });
@@ -94,6 +118,7 @@ export default function SignupPage() {
 
     // Email confirmation is on: no session yet, they need to click the link.
     if (!data.session) {
+      setCaptchaToken(null);
       setCheckEmail(true);
       return;
     }
@@ -117,8 +142,41 @@ export default function SignupPage() {
           <p className="font-medium text-paper">Almost there! 🏁</p>
           <p className="mt-2">
             We sent a confirmation link to <span className="text-flag-amber">{email}</span>.
-            Click it to activate your account, then log in. Can&rsquo;t find it? Check your spam folder.
+            Open it to activate your account and get straight in.
           </p>
+          <p className="mt-4 text-paper/60">
+            Can&rsquo;t find it? Check your spam folder first, or send it again:
+          </p>
+          <div className="mt-3 flex flex-col gap-3">
+            <Captcha
+              ref={captchaRef}
+              onVerify={(token) => setCaptchaToken(token)}
+              onExpire={() => setCaptchaToken(null)}
+            />
+            {error && <p className="text-flag-red">{error}</p>}
+            {resendInfo && <p className="text-paper">{resendInfo}</p>}
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              <button
+                type="button"
+                onClick={resendConfirmation}
+                className="text-flag-amber hover:underline"
+              >
+                Resend email
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setResendInfo(null);
+                  setCaptchaToken(null);
+                  setCheckEmail(false);
+                }}
+                className="text-paper/60 hover:underline"
+              >
+                Wrong email? Change it
+              </button>
+            </div>
+          </div>
         </div>
       ) : (
       <>
