@@ -9,6 +9,7 @@ import Captcha, { type CaptchaHandle } from "@/components/Captcha";
 import PasswordInput from "@/components/PasswordInput";
 import GoogleButton from "@/components/GoogleButton";
 import { friendlyAuthError } from "@/lib/authErrors";
+import { confirmRedirectUrl } from "@/lib/confirmRedirect";
 
 const CAPTCHA_ENABLED = !!process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
 
@@ -30,14 +31,34 @@ export default function LoginPage() {
     const params = new URLSearchParams(window.location.search);
     const e = params.get("error");
     if (e) setError(friendlyAuthError({ code: e, message: e }));
+    // An expired confirmation link: offer to send a new one.
+    if (e === "otp_expired") setNeedsConfirm(true);
+    if (params.get("confirmed") === "1")
+      setInfo("Your email is confirmed! Log in below and you're on the grid. 🏁");
   }, []);
 
   async function resendConfirmation() {
     setInfo(null);
+    setError(null);
+    if (!email) {
+      setError("Type your email above, then tap resend.");
+      return;
+    }
+    if (CAPTCHA_ENABLED && !captchaToken) {
+      setError("Tick the verification check first, then tap resend.");
+      return;
+    }
     const { error: resendError } = await supabase.auth.resend({
       type: "signup",
       email,
+      options: {
+        emailRedirectTo: confirmRedirectUrl(),
+        captchaToken: captchaToken ?? undefined,
+      },
     });
+    // Each verification check can be used only once.
+    setCaptchaToken(null);
+    captchaRef.current?.reset();
     if (resendError) setError(friendlyAuthError(resendError));
     else setInfo("We sent you a new confirmation email. Check your inbox (and spam).");
   }
@@ -118,7 +139,7 @@ export default function LoginPage() {
         />
 
         {error && <p className="text-sm text-flag-red">{error}</p>}
-        {needsConfirm && email && (
+        {needsConfirm && (
           <button
             type="button"
             onClick={resendConfirmation}
